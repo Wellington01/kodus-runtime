@@ -1,0 +1,29 @@
+# NÃO coloque [workspace] aqui.
+[package]
+name    = "kodus-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default        = ["async-runtime"]
+async-runtime  = []
+fiber          = ["dep:may"]
+otel           = [
+  "tracing",
+  "tracing-subscriber",
+  "opentelemetry",
+  "opentelemetry-otlp"
+]
+
+[dependencies]
+tokio                = { workspace = true, optional = true }
+may                  = { workspace = true, optional = true }
+sled                 = { workspace = true }
+tracing              = { workspace = true, optional = true }
+tracing-subscriber   = { workspace = true, optional = true }
+opentelemetry        = { workspace = true, optional = true }
+opentelemetry-otlp   = { workspace = true, optional = true }
+serde                = { workspace = true }
+uuid                 = { workspace = true }
+thiserror            = { workspace = true }
