@@ -24,4 +24,9 @@ impl DurableStore {
             .iter()
             .map(|res| res.map(|(k, v)| (Uuid::from_slice(&k).unwrap(), v.to_vec())))
     }
+
+    pub fn ack(&self, id: Uuid) -> sled::Result<Option<Vec<u8>>> {
+        // remove devolve o payload antigo; assim o teste confere is_some()
+        Ok(self.db.remove(id.as_bytes())?.map(|ivec| ivec.to_vec()))
+    }
 }

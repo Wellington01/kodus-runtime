@@ -17,6 +17,7 @@ otel          = [
 ]
 
 [dependencies]
+anyhow = "1"
 tokio              = { workspace = true, optional = true }
 may                = { workspace = true, optional = true }
 sled               = { workspace = true }
@@ -29,3 +30,5 @@ serde              = { workspace = true }
 uuid               = { workspace = true }
 thiserror          = { workspace = true }
 
+[dev-dependencies]
+tempfile = "3"

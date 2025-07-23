@@ -1,0 +1,15 @@
+{
+    "name": "kodus-runtime",
+    "version": "0.1.0",
+    "private": true,
+    "napi": {
+        "binaryName": "kodus_runtime",
+        "targets": [
+            "aarch64-apple-darwin",
+            "x86_64-apple-darwin"
+        ]
+    },
+    "scripts": {
+        "build": "napi build --release"
+    }
+}
