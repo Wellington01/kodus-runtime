@@ -1,6 +1,6 @@
 use tokio::sync::mpsc;
+pub type Event = Vec<u8>;
 
-/// Fila com back-pressure (bounded).
-pub fn new_queue<T>(cap: usize) -> (mpsc::Sender<T>, mpsc::Receiver<T>) {
+pub fn new_queue(cap: usize) -> (mpsc::Sender<Event>, mpsc::Receiver<Event>) {
     mpsc::channel(cap)
 }

@@ -1,12 +1,12 @@
 [package]
-name     = "kodus-adapters"
-version  = "0.1.0"
+name    = "kodus-adapters"
+version = "0.1.0"
 edition = "2024"
-publish  = false
+publish = false
+
+[dependencies]
+kodus-core = { path = "../core", default-features = false }
+tracing    = { workspace = true }
 
 [features]
 default = []
-
-[dependencies]
-kodus-core = { path = "../core", default-features = false }   # núcleo sem tokio
-tracing    = { workspace = true }
