@@ -97,6 +97,86 @@ pub fn new_queue(cap: usize) -> (EventSender, EventReceiver) {
     mpsc::channel(cap)
 }
 
+// ------------------------- Priority Queue (real) ---------------------------
+
+#[derive(Clone)]
+pub struct PrioritySender {
+    low: mpsc::Sender<Event>,
+    normal: mpsc::Sender<Event>,
+    high: mpsc::Sender<Event>,
+    critical: mpsc::Sender<Event>,
+}
+
+pub struct PriorityReceiver {
+    low: mpsc::Receiver<Event>,
+    normal: mpsc::Receiver<Event>,
+    high: mpsc::Receiver<Event>,
+    critical: mpsc::Receiver<Event>,
+}
+
+pub fn new_priority_queue(capacity_per_level: usize) -> (PrioritySender, PriorityReceiver) {
+    let (tx_low, rx_low) = mpsc::channel(capacity_per_level);
+    let (tx_normal, rx_normal) = mpsc::channel(capacity_per_level);
+    let (tx_high, rx_high) = mpsc::channel(capacity_per_level);
+    let (tx_critical, rx_critical) = mpsc::channel(capacity_per_level);
+
+    (
+        PrioritySender {
+            low: tx_low,
+            normal: tx_normal,
+            high: tx_high,
+            critical: tx_critical,
+        },
+        PriorityReceiver {
+            low: rx_low,
+            normal: rx_normal,
+            high: rx_high,
+            critical: rx_critical,
+        },
+    )
+}
+
+impl PrioritySender {
+    pub async fn send(&self, event: Event) -> Result<(), mpsc::error::SendError<Event>> {
+        match event.priority {
+            Priority::Low => self.low.send(event).await,
+            Priority::Normal => self.normal.send(event).await,
+            Priority::High => self.high.send(event).await,
+            Priority::Critical => self.critical.send(event).await,
+        }
+    }
+
+    pub fn try_send(&self, event: Event) -> Result<(), mpsc::error::TrySendError<Event>> {
+        match event.priority {
+            Priority::Low => self.low.try_send(event),
+            Priority::Normal => self.normal.try_send(event),
+            Priority::High => self.high.try_send(event),
+            Priority::Critical => self.critical.try_send(event),
+        }
+    }
+}
+
+impl PriorityReceiver {
+    pub async fn recv(&mut self) -> Option<Event> {
+        tokio::select! {
+            biased;
+            Some(e) = self.critical.recv() => Some(e),
+            Some(e) = self.high.recv() => Some(e),
+            Some(e) = self.normal.recv() => Some(e),
+            Some(e) = self.low.recv() => Some(e),
+            else => None,
+        }
+    }
+
+    pub fn try_recv(&mut self) -> Option<Event> {
+        if let Ok(e) = self.critical.try_recv() { return Some(e); }
+        if let Ok(e) = self.high.try_recv() { return Some(e); }
+        if let Ok(e) = self.normal.try_recv() { return Some(e); }
+        if let Ok(e) = self.low.try_recv() { return Some(e); }
+        None
+    }
+}
+
 // Backward compatibility for simple events
 pub type SimpleEvent = Vec<u8>;
 

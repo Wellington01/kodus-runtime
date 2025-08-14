@@ -24,6 +24,16 @@ async fn main() -> anyhow::Result<()> {
         .with_config(runtime_config);
     println!("✅ Runtime inicializado");
 
+    #[cfg(feature = "otel")]
+    {
+        use kodus_core::telemetry;
+        if let Err(e) = telemetry::init(&config.telemetry) {
+            eprintln!("⚠️  Falha ao iniciar telemetria: {}", e);
+        } else {
+            println!("✅ Telemetria inicializada");
+        }
+    }
+
     // 3. Garantir que o diretório de dados existe
     config.ensure_data_dir()?;
     

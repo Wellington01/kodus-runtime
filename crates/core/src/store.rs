@@ -38,6 +38,10 @@ impl DurableStore {
         })
     }
 
+    fn tree_events(&self) -> sled::Result<sled::Tree> { self.db.open_tree("events") }
+    fn tree_idx_source(&self) -> sled::Result<sled::Tree> { self.db.open_tree("idx_source") }
+    fn tree_idx_corr(&self) -> sled::Result<sled::Tree> { self.db.open_tree("idx_corr") }
+
     pub fn with_batch_size(mut self, batch_size: usize) -> Self {
         self.batch_size = batch_size;
         self
@@ -66,18 +70,61 @@ impl DurableStore {
 
     // Persistir eventos tipados
     pub async fn persist_event(&self, event: &Event) -> Result<Uuid> {
+        let id = Uuid::new_v4();
         let serialized = serde_json::to_vec(event)?;
-        self.persist_async(&serialized).await
+
+        // Gravar corpo do evento em árvore dedicada
+        let events = self.tree_events()?;
+        events.insert(id.as_bytes(), serialized)?;
+
+        // Índice por source
+        let idx_source = self.tree_idx_source()?;
+        let mut key = Vec::with_capacity(36 + 16);
+        key.extend_from_slice(event.metadata.source.as_bytes());
+        key.push(0xFF);
+        key.extend_from_slice(id.as_bytes());
+        idx_source.insert(key, &[])?;
+
+        // Índice por correlation_id (se houver)
+        if let Some(cid) = event.metadata.correlation_id {
+            let idx_corr = self.tree_idx_corr()?;
+            let mut key = Vec::with_capacity(16 + 16);
+            key.extend_from_slice(cid.as_bytes());
+            key.extend_from_slice(id.as_bytes());
+            idx_corr.insert(key, &[])?;
+        }
+
+        self.db.flush_async().await?;
+        Ok(id)
     }
 
     // Batching para performance
     pub async fn persist_batch(&self, events: Vec<Event>) -> Result<Vec<Uuid>> {
         let mut ids = Vec::with_capacity(events.len());
+        let events_tree = self.tree_events()?;
+        let idx_source = self.tree_idx_source()?;
+        let idx_corr = self.tree_idx_corr()?;
 
         for event in events {
             let id = Uuid::new_v4();
             let serialized = serde_json::to_vec(&event)?;
-            self.db.insert(id.as_bytes(), serialized)?;
+            events_tree.insert(id.as_bytes(), serialized)?;
+
+            // source index
+            let mut s_key = Vec::with_capacity(event.metadata.source.len() + 1 + 16);
+            s_key.extend_from_slice(event.metadata.source.as_bytes());
+            s_key.push(0xFF);
+            s_key.extend_from_slice(id.as_bytes());
+            idx_source.insert(s_key, &[])?;
+
+            // correlation index
+            if let Some(cid) = event.metadata.correlation_id {
+                let mut c_key = Vec::with_capacity(16 + 16);
+                c_key.extend_from_slice(cid.as_bytes());
+                c_key.extend_from_slice(id.as_bytes());
+                idx_corr.insert(c_key, &[])?;
+            }
+
             ids.push(id);
         }
 
@@ -86,13 +133,16 @@ impl DurableStore {
     }
 
     pub fn replay(&self) -> impl Iterator<Item = sled::Result<(Uuid, Vec<u8>)>> + '_ {
-        self.db.iter().filter_map(|res| match res {
-            Ok((k, v)) => match Uuid::from_slice(&k) {
-                Ok(id) => Some(Ok((id, v.to_vec()))),
-                Err(_) => None, // ignora entradas inválidas
-            },
-            Err(e) => Some(Err(e)),
-        })
+        self.tree_events()
+            .into_iter()
+            .flat_map(|tree| tree.iter())
+            .filter_map(|res| match res {
+                Ok((k, v)) => match Uuid::from_slice(&k) {
+                    Ok(id) => Some(Ok((id, v.to_vec()))),
+                    Err(_) => None,
+                },
+                Err(e) => Some(Err(e)),
+            })
     }
 
     // Replay com deserialização de eventos
@@ -108,7 +158,27 @@ impl DurableStore {
     }
 
     pub fn ack(&self, id: Uuid) -> sled::Result<Option<Vec<u8>>> {
-        Ok(self.db.remove(id.as_bytes())?.map(|ivec| ivec.to_vec()))
+        let events = self.tree_events()?;
+        // remover índices
+        if let Some(data) = events.get(id.as_bytes())? {
+            if let Ok(event) = serde_json::from_slice::<Event>(&data) {
+                let idx_source = self.tree_idx_source()?;
+                let mut key = Vec::new();
+                key.extend_from_slice(event.metadata.source.as_bytes());
+                key.push(0xFF);
+                key.extend_from_slice(id.as_bytes());
+                let _ = idx_source.remove(key);
+
+                if let Some(cid) = event.metadata.correlation_id {
+                    let idx_corr = self.tree_idx_corr()?;
+                    let mut key = Vec::new();
+                    key.extend_from_slice(cid.as_bytes());
+                    key.extend_from_slice(id.as_bytes());
+                    let _ = idx_corr.remove(key);
+                }
+            }
+        }
+        Ok(events.remove(id.as_bytes())?.map(|ivec| ivec.to_vec()))
     }
 
     // ACK com deserialização
@@ -124,7 +194,8 @@ impl DurableStore {
 
     /// Leitura não-destrutiva de um evento pelo ID
     pub fn read_event(&self, id: Uuid) -> Result<Option<Event>> {
-        match self.db.get(id.as_bytes())? {
+        let events = self.tree_events()?;
+        match events.get(id.as_bytes())? {
             Some(ivec) => {
                 let event: Event = serde_json::from_slice(&ivec)?;
                 Ok(Some(event))
@@ -135,7 +206,7 @@ impl DurableStore {
 
     // Estatísticas do store
     pub fn stats(&self) -> Result<StoreStats> {
-        let total_events = self.db.len();
+        let total_events = self.tree_events()?.len();
         
         Ok(StoreStats {
             total_events,
@@ -147,11 +218,19 @@ impl DurableStore {
     pub fn find_by_source(&self, source: &str) -> Result<Vec<(Uuid, Event)>> {
         let mut results = Vec::new();
         
-        for res in self.replay() {
-            let (id, data) = res.map_err(StoreError::from)?;
-            // Tentar deserializar como Event primeiro
-            if let Ok(event) = serde_json::from_slice::<Event>(&data) {
-                if event.metadata.source == source {
+        let idx = self.tree_idx_source()?;
+        let prefix = {
+            let mut p = Vec::new();
+            p.extend_from_slice(source.as_bytes());
+            p.push(0xFF);
+            p
+        };
+        for item in idx.scan_prefix(prefix) {
+            let (key, _) = item?;
+            if key.len() >= 1 + 16 {
+                let id_bytes = &key[key.len()-16..];
+                let id = Uuid::from_slice(id_bytes).map_err(|e| sled::Error::Unsupported(e.to_string()))?;
+                if let Some(event) = self.read_event(id)? {
                     results.push((id, event));
                 }
             }
@@ -164,11 +243,15 @@ impl DurableStore {
     pub fn find_by_correlation_id(&self, correlation_id: Uuid) -> Result<Vec<(Uuid, Event)>> {
         let mut results = Vec::new();
         
-        for res in self.replay() {
-            let (id, data) = res.map_err(StoreError::from)?;
-            // Tentar deserializar como Event primeiro
-            if let Ok(event) = serde_json::from_slice::<Event>(&data) {
-                if event.metadata.correlation_id == Some(correlation_id) {
+        let idx = self.tree_idx_corr()?;
+        let mut prefix = Vec::new();
+        prefix.extend_from_slice(correlation_id.as_bytes());
+        for item in idx.scan_prefix(prefix) {
+            let (key, _) = item?;
+            if key.len() >= 16 + 16 {
+                let id_bytes = &key[16..32];
+                let id = Uuid::from_slice(id_bytes).map_err(|e| sled::Error::Unsupported(e.to_string()))?;
+                if let Some(event) = self.read_event(id)? {
                     results.push((id, event));
                 }
             }

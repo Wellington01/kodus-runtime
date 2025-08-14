@@ -1,7 +1,10 @@
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    use kodus_core::{queue::*, store::DurableStore};
-    let store = DurableStore::open("data")?;
+    use kodus_core::{queue::*, store::DurableStore, config::Config};
+    let config = Config::default();
+    config.ensure_data_dir()?;
+    let data_dir = config.get_data_dir()?.to_string_lossy().to_string();
+    let store = DurableStore::open(&data_dir)?;
     let (tx, mut rx) = new_queue(1024);
 
     tokio::spawn(async move {
