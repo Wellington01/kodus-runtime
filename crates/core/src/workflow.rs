@@ -94,6 +94,45 @@ impl WorkflowEngine {
         Ok(current_event)
     }
 
+    /// Execute workflow using the definition's retry policy and error handling.
+    /// On repeated failure and if DLQ is enabled, sends a DeadLetterEvent to the provided DLQ sender.
+    pub async fn execute_workflow_with_retry(
+        &self,
+        workflow_id: Uuid,
+        mut event: Event,
+        dlq: Option<&crate::queue::DeadLetterSender>,
+    ) -> Result<Event> {
+        use std::time::Duration;
+        use crate::queue::DeadLetterEvent;
+
+        let workflow = self.workflows.get(&workflow_id)
+            .ok_or_else(|| anyhow::anyhow!("Workflow not found: {}", workflow_id))?;
+
+        let retry_policy = workflow.retry_policy.clone();
+        let dlq_enabled = workflow.error_handling.dead_letter_queue;
+
+        loop {
+            match self.execute_workflow(workflow_id, event.clone()).await {
+                Ok(out) => return Ok(out),
+                Err(e) => {
+                    if event.is_dead_letter(retry_policy.max_retries) {
+                        if dlq_enabled {
+                            if let Some(sender) = dlq {
+                                let dle = DeadLetterEvent::new(event.clone(), format!("{}", e));
+                                let _ = sender.send(dle).await;
+                            }
+                        }
+                        return Err(e);
+                    } else {
+                        event.increment_retry();
+                        let delay_ms = retry_policy.calculate_delay(event.retry_count);
+                        tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+                    }
+                }
+            }
+        }
+    }
+
     async fn execute_step(&self, step: &WorkflowStep, event: Event) -> Result<Event> {
         match &step.step_type {
             StepType::Transform => self.transform_event(step, event).await,
@@ -190,6 +229,7 @@ pub struct WorkflowBuilder {
     steps: Vec<WorkflowStep>,
     error_handling: ErrorHandling,
     retry_policy: crate::queue::RetryPolicy,
+    last_step_id: Option<String>,
 }
 
 impl WorkflowBuilder {
@@ -201,6 +241,7 @@ impl WorkflowBuilder {
             steps: Vec::new(),
             error_handling: ErrorHandling::default(),
             retry_policy: crate::queue::RetryPolicy::default(),
+            last_step_id: None,
         }
     }
 
@@ -210,14 +251,21 @@ impl WorkflowBuilder {
     }
 
     pub fn add_transform_step(mut self, name: String, config: HashMap<String, serde_json::Value>) -> Self {
+        let new_id = Uuid::new_v4().to_string();
+        if let Some(prev_id) = self.last_step_id.clone() {
+            if let Some(prev) = self.steps.iter_mut().find(|s| s.id == prev_id) {
+                prev.next_step = Some(new_id.clone());
+            }
+        }
         self.steps.push(WorkflowStep {
-            id: Uuid::new_v4().to_string(),
+            id: new_id.clone(),
             name,
             step_type: StepType::Transform,
             config,
             next_step: None,
             error_step: None,
         });
+        self.last_step_id = Some(new_id);
         self
     }
 
@@ -225,14 +273,21 @@ impl WorkflowBuilder {
         let mut config = HashMap::new();
         config.insert("filter_tag".to_string(), serde_json::Value::String(filter_tag));
         
+        let new_id = Uuid::new_v4().to_string();
+        if let Some(prev_id) = self.last_step_id.clone() {
+            if let Some(prev) = self.steps.iter_mut().find(|s| s.id == prev_id) {
+                prev.next_step = Some(new_id.clone());
+            }
+        }
         self.steps.push(WorkflowStep {
-            id: Uuid::new_v4().to_string(),
+            id: new_id.clone(),
             name,
             step_type: StepType::Filter,
             config,
             next_step: None,
             error_step: None,
         });
+        self.last_step_id = Some(new_id);
         self
     }
 
@@ -240,14 +295,85 @@ impl WorkflowBuilder {
         let mut config = HashMap::new();
         config.insert("delay_ms".to_string(), serde_json::Value::Number(serde_json::Number::from(delay_ms)));
         
+        let new_id = Uuid::new_v4().to_string();
+        if let Some(prev_id) = self.last_step_id.clone() {
+            if let Some(prev) = self.steps.iter_mut().find(|s| s.id == prev_id) {
+                prev.next_step = Some(new_id.clone());
+            }
+        }
         self.steps.push(WorkflowStep {
-            id: Uuid::new_v4().to_string(),
+            id: new_id.clone(),
             name,
             step_type: StepType::Delay,
             config,
             next_step: None,
             error_step: None,
         });
+        self.last_step_id = Some(new_id);
+        self
+    }
+
+    pub fn add_route_step(mut self, name: String, route_to: String) -> Self {
+        let mut config = HashMap::new();
+        config.insert("route_to".to_string(), serde_json::Value::String(route_to));
+
+        let new_id = Uuid::new_v4().to_string();
+        if let Some(prev_id) = self.last_step_id.clone() {
+            if let Some(prev) = self.steps.iter_mut().find(|s| s.id == prev_id) {
+                prev.next_step = Some(new_id.clone());
+            }
+        }
+        self.steps.push(WorkflowStep {
+            id: new_id.clone(),
+            name,
+            step_type: StepType::Route,
+            config,
+            next_step: None,
+            error_step: None,
+        });
+        self.last_step_id = Some(new_id);
+        self
+    }
+
+    pub fn add_external_call_step(mut self, name: String) -> Self {
+        let config = HashMap::new();
+        let new_id = Uuid::new_v4().to_string();
+        if let Some(prev_id) = self.last_step_id.clone() {
+            if let Some(prev) = self.steps.iter_mut().find(|s| s.id == prev_id) {
+                prev.next_step = Some(new_id.clone());
+            }
+        }
+        self.steps.push(WorkflowStep {
+            id: new_id.clone(),
+            name,
+            step_type: StepType::ExternalCall,
+            config,
+            next_step: None,
+            error_step: None,
+        });
+        self.last_step_id = Some(new_id);
+        self
+    }
+
+    pub fn add_condition_step(mut self, name: String, condition: String) -> Self {
+        let mut config = HashMap::new();
+        config.insert("condition".to_string(), serde_json::Value::String(condition));
+
+        let new_id = Uuid::new_v4().to_string();
+        if let Some(prev_id) = self.last_step_id.clone() {
+            if let Some(prev) = self.steps.iter_mut().find(|s| s.id == prev_id) {
+                prev.next_step = Some(new_id.clone());
+            }
+        }
+        self.steps.push(WorkflowStep {
+            id: new_id.clone(),
+            name,
+            step_type: StepType::Condition,
+            config,
+            next_step: None,
+            error_step: None,
+        });
+        self.last_step_id = Some(new_id);
         self
     }
 

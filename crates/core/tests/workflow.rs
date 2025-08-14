@@ -1,7 +1,7 @@
 use kodus_core::{
     store::DurableStore,
     workflow::{WorkflowBuilder, WorkflowEngine, ErrorHandling, WorkflowDefinition, WorkflowStep, StepType},
-    queue::{Event, Priority},
+    queue::{Event, Priority, new_dead_letter_queue},
 };
 use tempfile::tempdir;
 
@@ -139,6 +139,72 @@ async fn workflow_condition_blocks_event() {
     let ev = Event::new(b"p".to_vec(), "s".to_string()); // sem user_id
     let err = engine.execute_workflow(id, ev).await.err().expect("should fail");
     assert!(format!("{}", err).contains("no user_id"));
+}
+
+#[tokio::test]
+async fn builder_auto_chains_steps_in_order() {
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+    let mut engine = WorkflowEngine::new(store);
+
+    // Usa os novos helpers do builder com auto-encadeamento
+    let wf = WorkflowBuilder::new("wf-chain".to_string())
+        .add_route_step("router".to_string(), "A".to_string())
+        .add_external_call_step("call".to_string())
+        .add_delay_step("sleep".to_string(), 10)
+        .add_transform_step("transform".to_string(), Default::default())
+        .build();
+
+    let id = wf.id;
+    engine.register_workflow(wf);
+
+    let ev = Event::new(b"p".to_vec(), "s".to_string()).with_priority(Priority::Normal);
+    let out = engine.execute_workflow(id, ev).await.unwrap();
+    // Efeitos esperados de cada passo
+    assert_eq!(out.metadata.tags.get("routed_to").map(|s| s.as_str()), Some("A"));
+    assert_eq!(out.metadata.tags.get("external_call").map(|s| s.as_str()), Some("completed"));
+    assert!(out.metadata.tags.get("processed_by").is_some());
+}
+
+#[tokio::test]
+async fn execute_with_retry_and_dlq() {
+    use uuid::Uuid;
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+    let mut engine = WorkflowEngine::new(store);
+
+    // Cria um workflow com uma condição impossível de passar
+    let wf = WorkflowDefinition {
+        id: Uuid::new_v4(),
+        name: "wf-retry-dlq".to_string(),
+        description: None,
+        steps: vec![WorkflowStep {
+            id: "cond".to_string(),
+            name: "needs-correlation".to_string(),
+            step_type: StepType::Condition,
+            config: {
+                let mut m = std::collections::HashMap::new();
+                m.insert("condition".to_string(), serde_json::Value::String("has_correlation_id".to_string()));
+                m
+            },
+            next_step: None,
+            error_step: None,
+        }],
+        error_handling: ErrorHandling { max_retries: 1, dead_letter_queue: true, error_step: None },
+        retry_policy: kodus_core::queue::RetryPolicy { max_retries: 1, initial_delay_ms: 1, max_delay_ms: 10, backoff_multiplier: 2.0 },
+    };
+    let id = wf.id;
+    engine.register_workflow(wf);
+
+    let (dlq_tx, mut dlq_rx) = new_dead_letter_queue(10);
+
+    let ev = Event::new(b"p".to_vec(), "s".to_string()); // sem correlation_id
+    let res = engine.execute_workflow_with_retry(id, ev, Some(&dlq_tx)).await;
+    assert!(res.is_err());
+
+    // Deve ter um item na DLQ
+    let dle = dlq_rx.try_recv().expect("dlq should contain one item");
+    assert!(dle.failure_reason.contains("Condition failed"));
 }
 
 
