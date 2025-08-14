@@ -19,4 +19,16 @@ async fn test_priority_ordering() {
     assert_eq!(received, vec![Priority::Critical, Priority::High, Priority::Normal, Priority::Low]);
 }
 
+#[tokio::test]
+async fn retry_policy_delay_caps() {
+    use kodus_core::queue::RetryPolicy;
+    let policy = RetryPolicy { max_retries: 3, initial_delay_ms: 1000, max_delay_ms: 5000, backoff_multiplier: 2.0 };
+    assert_eq!(policy.calculate_delay(0), 1000);
+    assert_eq!(policy.calculate_delay(1), 2000);
+    assert_eq!(policy.calculate_delay(2), 4000);
+    // cap at max_delay_ms
+    assert_eq!(policy.calculate_delay(3), 5000);
+    assert_eq!(policy.calculate_delay(10), 5000);
+}
+
 
