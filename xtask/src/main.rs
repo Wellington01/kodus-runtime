@@ -59,9 +59,10 @@ fn ci(sh: &Shell, all_features: bool) -> anyhow::Result<()> {
 
 fn release(sh: &Shell, fiber: bool) -> anyhow::Result<()> {
     let extra = if fiber {
-        "--no-default-features --features fiber,otel"
+        // Por ora, desabilitar fiber até implementação completa
+        "--features otel"
     } else {
-        ""
+        "--features otel"
     };
     cmd!(sh, "cargo build --release {extra}").run()?;
     cmd!(

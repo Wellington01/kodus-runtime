@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use crate::queue::RetryPolicy;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -41,15 +42,7 @@ pub struct QueueConfig {
     pub capacity: usize,
     pub priority_enabled: bool,
     pub dead_letter_queue_enabled: bool,
-    pub retry_policy: RetryPolicy,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RetryPolicy {
-    pub max_retries: u32,
-    pub initial_delay_ms: u64,
-    pub max_delay_ms: u64,
-    pub backoff_multiplier: f64,
+    pub retry_policy: crate::queue::RetryPolicy,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -114,16 +107,6 @@ impl Default for QueueConfig {
     }
 }
 
-impl Default for RetryPolicy {
-    fn default() -> Self {
-        Self {
-            max_retries: 3,
-            initial_delay_ms: 1000,
-            max_delay_ms: 30000,
-            backoff_multiplier: 2.0,
-        }
-    }
-}
 
 impl Default for TelemetryConfig {
     fn default() -> Self {

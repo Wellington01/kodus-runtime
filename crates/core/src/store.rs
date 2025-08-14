@@ -17,7 +17,7 @@ pub enum StoreError {
 
 pub type Result<T> = std::result::Result<T, StoreError>;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct DurableStore {
     db: Db,
     batch_size: usize,
@@ -86,9 +86,13 @@ impl DurableStore {
     }
 
     pub fn replay(&self) -> impl Iterator<Item = sled::Result<(Uuid, Vec<u8>)>> + '_ {
-        self.db
-            .iter()
-            .map(|res| res.map(|(k, v)| (Uuid::from_slice(&k).unwrap(), v.to_vec())))
+        self.db.iter().filter_map(|res| match res {
+            Ok((k, v)) => match Uuid::from_slice(&k) {
+                Ok(id) => Some(Ok((id, v.to_vec()))),
+                Err(_) => None, // ignora entradas inválidas
+            },
+            Err(e) => Some(Err(e)),
+        })
     }
 
     // Replay com deserialização de eventos
@@ -112,6 +116,17 @@ impl DurableStore {
         match self.ack(id)? {
             Some(data) => {
                 let event = serde_json::from_slice(&data)?;
+                Ok(Some(event))
+            }
+            None => Ok(None),
+        }
+    }
+
+    /// Leitura não-destrutiva de um evento pelo ID
+    pub fn read_event(&self, id: Uuid) -> Result<Option<Event>> {
+        match self.db.get(id.as_bytes())? {
+            Some(ivec) => {
+                let event: Event = serde_json::from_slice(&ivec)?;
                 Ok(Some(event))
             }
             None => Ok(None),
@@ -202,8 +217,8 @@ impl CachedStore {
             }
         }
 
-        // Se não estiver no cache, buscar no store
-        if let Some(event) = self.store.ack_event(id)? {
+        // Se não estiver no cache, ler no store (não-destrutivo)
+        if let Some(event) = self.store.read_event(id)? {
             // Adicionar ao cache
             let mut cache = self.cache.write().await;
             cache.insert(id, event.clone());

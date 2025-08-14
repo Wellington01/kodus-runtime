@@ -1,7 +1,6 @@
 use napi_derive::napi;
 use kodus_core::{
-    config::Config,
-    queue::{Event, Priority, RetryPolicy},
+    queue::{Event, Priority},
     store::DurableStore,
     workflow::{WorkflowBuilder, WorkflowEngine},
 };
@@ -20,9 +19,9 @@ impl KodusRuntime {
     pub fn new(data_dir: String) -> Result<Self, napi::Error> {
         let store = DurableStore::open(&data_dir)
             .map_err(|e| napi::Error::from_reason(format!("Failed to open store: {}", e)))?;
-        
+
         let workflow_engine = WorkflowEngine::new(store.clone());
-        
+
         Ok(Self {
             store: Arc::new(RwLock::new(store)),
             workflow_engine: Arc::new(RwLock::new(workflow_engine)),
@@ -109,7 +108,7 @@ impl KodusRuntime {
             .map_err(|e| napi::Error::from_reason(format!("Failed to get stats: {}", e)))?;
         
         Ok(Stats {
-            total_events: stats.total_events,
+            total_events: stats.total_events as i64,
             tree_stats: stats.tree_stats,
         })
     }
@@ -190,18 +189,26 @@ pub struct EventData {
 
 #[napi(object)]
 pub struct Stats {
-    pub total_events: usize,
+    pub total_events: i64,
     pub tree_stats: Option<String>,
+}
+
+#[napi(object)]
+pub struct RetryPolicyData {
+    pub max_retries: u32,
+    pub initial_delay_ms: i64,
+    pub max_delay_ms: i64,
+    pub backoff_multiplier: f64,
 }
 
 #[napi]
 pub fn create_retry_policy(
     max_retries: u32,
-    initial_delay_ms: u64,
-    max_delay_ms: u64,
+    initial_delay_ms: i64,
+    max_delay_ms: i64,
     backoff_multiplier: f64,
-) -> RetryPolicy {
-    RetryPolicy {
+) -> RetryPolicyData {
+    RetryPolicyData {
         max_retries,
         initial_delay_ms,
         max_delay_ms,

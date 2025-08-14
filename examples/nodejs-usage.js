@@ -59,7 +59,7 @@ async function main() {
     // 7. Executar workflow
     console.log('🔄 Executando workflow...');
     const inputEvent = {
-        id: 'input-event-123',
+        id: (global.crypto?.randomUUID?.() || require('crypto').randomUUID()),
         payload: Buffer.from('{"payment": {"amount": 200.00}}'),
         source: 'payment-service',
         priority: 2, // High

@@ -150,7 +150,7 @@ let config = Config::from_file("config.json")?;
     "health_check_interval_secs": 5
   },
   "store": {
-    "path": "data",
+  "data_dir": "data",
     "batch_size": 1000,
     "compression_enabled": false,
     "cache_enabled": true,

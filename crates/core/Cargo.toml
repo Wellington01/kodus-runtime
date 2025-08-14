@@ -12,6 +12,7 @@ fiber         = ["dep:may"]
 otel          = [
   "tracing",
   "tracing-subscriber",
+  "tracing-opentelemetry",
   "opentelemetry_sdk",
   "opentelemetry-otlp"
 ]
@@ -23,6 +24,7 @@ may                = { workspace = true, optional = true }
 sled               = { workspace = true }
 tracing            = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
+tracing-opentelemetry = { workspace = true, optional = true }
 opentelemetry      = { workspace = true }
 opentelemetry_sdk  = { workspace = true, optional = true }
 opentelemetry-otlp = { workspace = true, optional = true }
@@ -36,3 +38,8 @@ async-trait        = { workspace = true }
 
 [dev-dependencies]
 tempfile = "3"
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "queue_throughput"
+harness = false
