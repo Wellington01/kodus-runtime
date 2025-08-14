@@ -25,6 +25,38 @@ async fn test_persist_and_ack_event() {
 }
 
 #[tokio::test]
+async fn replay_and_read_event_are_consistent() {
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+
+    let ev1 = Event::new(b"a".to_vec(), "s1".to_string());
+    let ev2 = Event::new(b"b".to_vec(), "s2".to_string());
+    let id1 = store.persist_event(&ev1).await.unwrap();
+    let id2 = store.persist_event(&ev2).await.unwrap();
+
+    let mut found_ids = vec![];
+    for item in store.replay_events() {
+        let (id, event) = item.unwrap();
+        found_ids.push(id);
+        // read_event deve retornar o mesmo conteúdo sem remover
+        let read_back = store.read_event(id).unwrap().unwrap();
+        assert_eq!(read_back.payload, event.payload);
+    }
+    assert!(found_ids.contains(&id1) && found_ids.contains(&id2));
+}
+
+#[tokio::test]
+async fn ack_of_nonexistent_event_returns_none() {
+    use uuid::Uuid;
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+
+    let random_id = Uuid::new_v4();
+    let res = store.ack_event(random_id).unwrap();
+    assert!(res.is_none());
+}
+
+#[tokio::test]
 async fn test_persist_batch() {
     let dir = tempdir().unwrap();
     let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();

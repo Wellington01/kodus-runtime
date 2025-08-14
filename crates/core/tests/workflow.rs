@@ -24,6 +24,69 @@ async fn workflow_happy_path() {
 }
 
 #[tokio::test]
+async fn workflow_route_external_and_delay() {
+    use std::time::Instant;
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+    let mut engine = WorkflowEngine::new(store);
+
+    // Construção manual do workflow para usar Route, ExternalCall e Delay
+    use uuid::Uuid;
+    let steps = vec![
+        WorkflowStep {
+            id: "route".to_string(),
+            name: "router".to_string(),
+            step_type: StepType::Route,
+            config: {
+                let mut m = std::collections::HashMap::new();
+                m.insert("route_to".to_string(), serde_json::Value::String("path-a".to_string()));
+                m
+            },
+            next_step: Some("ext".to_string()),
+            error_step: None,
+        },
+        WorkflowStep {
+            id: "ext".to_string(),
+            name: "external".to_string(),
+            step_type: StepType::ExternalCall,
+            config: Default::default(),
+            next_step: Some("delay".to_string()),
+            error_step: None,
+        },
+        WorkflowStep {
+            id: "delay".to_string(),
+            name: "wait".to_string(),
+            step_type: StepType::Delay,
+            config: {
+                let mut m = std::collections::HashMap::new();
+                m.insert("delay_ms".to_string(), serde_json::Value::Number(50u64.into()));
+                m
+            },
+            next_step: None,
+            error_step: None,
+        },
+    ];
+
+    let wf = WorkflowDefinition {
+        id: Uuid::new_v4(),
+        name: "wf-route-ext-delay".to_string(),
+        description: None,
+        steps,
+        error_handling: ErrorHandling::default(),
+        retry_policy: kodus_core::queue::RetryPolicy::default(),
+    };
+    let id = wf.id;
+    engine.register_workflow(wf);
+
+    let ev = Event::new(b"p".to_vec(), "s".to_string()).with_priority(Priority::Normal);
+    let start = Instant::now();
+    let out = engine.execute_workflow(id, ev).await.unwrap();
+    assert_eq!(out.metadata.tags.get("routed_to").map(|s| s.as_str()), Some("path-a"));
+    assert_eq!(out.metadata.tags.get("external_call").map(|s| s.as_str()), Some("completed"));
+    assert!(start.elapsed().as_millis() >= 40); // margem pequena para flutuações
+}
+
+#[tokio::test]
 async fn workflow_filter_blocks_event() {
     let dir = tempdir().unwrap();
     let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
