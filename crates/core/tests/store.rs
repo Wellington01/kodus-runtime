@@ -69,6 +69,22 @@ async fn test_find_by_source() {
     assert_eq!(service_b_events.len(), 1);
 }
 
+#[tokio::test]
+async fn test_find_by_correlation_id_index() {
+    use uuid::Uuid;
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+
+    let cid = Uuid::new_v4();
+    let mut ev1 = Event::new(b"a".to_vec(), "svc".to_string());
+    ev1.metadata.correlation_id = Some(cid);
+    let _ = store.persist_event(&ev1).await.unwrap();
+
+    let evts = store.find_by_correlation_id(cid).unwrap();
+    assert_eq!(evts.len(), 1);
+}
+
+
 #[test]
 fn test_stats() {
     let dir = tempdir().unwrap();
@@ -76,4 +92,23 @@ fn test_stats() {
 
     let stats = store.stats().unwrap();
     assert_eq!(stats.total_events, 0);
+}
+
+#[tokio::test]
+async fn test_ack_cleans_indexes() {
+    use uuid::Uuid;
+    let dir = tempdir().unwrap();
+    let store = DurableStore::open(dir.path().to_str().unwrap()).unwrap();
+
+    let mut ev = Event::new(b"x".to_vec(), "svc-x".to_string());
+    let cid = Uuid::new_v4();
+    ev.metadata.correlation_id = Some(cid);
+    let id = store.persist_event(&ev).await.unwrap();
+
+    assert_eq!(store.find_by_source("svc-x").unwrap().len(), 1);
+    assert_eq!(store.find_by_correlation_id(cid).unwrap().len(), 1);
+
+    let _ = store.ack(id).unwrap();
+    assert_eq!(store.find_by_source("svc-x").unwrap().len(), 0);
+    assert_eq!(store.find_by_correlation_id(cid).unwrap().len(), 0);
 }
