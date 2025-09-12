@@ -1,0 +1,28 @@
+---
+description: Regras Gerais do Projeto Kodus Runtime
+globs: **/*
+alwaysApply: true
+---
+
+# Kodus Runtime - Regras Gerais do Projeto
+
+## Estrutura do Monorepo
+Você está trabalhando em um **monorepo usando pnpm workspaces**. Sempre considere:
+- **apps/**: Aplicações executáveis (api, dashboard, runtime, etc.)
+- **packages/**: Pacotes compartilhados (@kodus/*)
+- **tools/**: Ferramentas de desenvolvimento
+- **config/**: Configurações globais
+
+## Convenções de Nomenclatura
+Siga estas convenções consistentes:
+- **Arquivos**: camelCase para componentes React, PascalCase para classes Rust
+- **Funções**: camelCase, descritivas (ex: `persistEvent`, `validateUser`)
+- **Variáveis**: camelCase, evite abreviações desnecessárias
+- **Constantes**: SCREAMING_SNAKE_CASE
+- **Tipos/Interfaces**: PascalCase (ex: `EventData`, `UserService`)
+
+## Princípios Gerais
+- **Type Safety First**: Sempre use TypeScript com tipos apropriados
+- **Clean Architecture**: Separe responsabilidades claramente
+- **Performance**: Considere eficiência em operações críticas
+- **Observabilidade**: Adicione logs e métricas apropriadas

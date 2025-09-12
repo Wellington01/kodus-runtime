@@ -1,0 +1,339 @@
+---
+description: Regras para Testes e Qualidade de Código
+globs: **/*.{test,spec}.{ts,js,tsx,jsx,rs}
+---
+
+# Testes e Qualidade de Código - Regras Específicas
+
+## Estratégia de Testes
+Ao escrever testes:
+- **Testes unitários**: Para funções puras e lógica de negócio
+- **Testes de integração**: Para interações entre componentes
+- **Testes end-to-end**: Para fluxos completos do usuário
+- **Testes de performance**: Para operações críticas
+- **Cobertura mínima**: 80% de cobertura de código
+
+## Nomenclatura de Testes
+- **Descritivos**: `should_create_event_with_valid_data`
+- **Comportamento**: `should_return_error_when_invalid_input`
+- **Cenários**: `should_handle_concurrent_requests`
+- **Contextuais**: `when_user_not_authenticated`
+
+## Estrutura de Testes
+- **Arrange-Act-Assert**: Padrão AAA
+- **Given-When-Then**: Para testes de comportamento
+- **Fixtures**: Use dados de teste consistentes
+- **Mocks/Stubs**: Para dependências externas
+- **Setup/Teardown**: Limpeza apropriada
+
+## Exemplos Práticos
+
+### Testes Unitários em TypeScript
+```typescript
+// src/services/__tests__/eventService.test.ts
+import { EventService } from '../eventService'
+import { MockEventStore } from '../../test/mocks/eventStore'
+import { createTestEvent } from '../../test/fixtures/events'
+
+describe('EventService', () => {
+  let service: EventService
+  let mockStore: MockEventStore
+
+  beforeEach(() => {
+    mockStore = new MockEventStore()
+    service = new EventService(mockStore)
+  })
+
+  describe('createEvent', () => {
+    it('should create event with valid data', async () => {
+      // Arrange
+      const eventData = createTestEvent({
+        source: 'test-source',
+        payload: { test: 'data' }
+      })
+
+      // Act
+      const result = await service.createEvent(eventData)
+
+      // Assert
+      expect(result.success).toBe(true)
+      expect(result.data).toHaveProperty('id')
+      expect(result.data?.source).toBe('test-source')
+      expect(mockStore.save).toHaveBeenCalledWith(eventData)
+    })
+
+    it('should return error for invalid source', async () => {
+      // Arrange
+      const eventData = createTestEvent({
+        source: '', // Invalid empty source
+        payload: { test: 'data' }
+      })
+
+      // Act & Assert
+      await expect(service.createEvent(eventData))
+        .rejects
+        .toThrow('Source cannot be empty')
+    })
+
+    it('should handle store errors gracefully', async () => {
+      // Arrange
+      const eventData = createTestEvent()
+      mockStore.save.mockRejectedValue(new Error('Database connection failed'))
+
+      // Act
+      const result = await service.createEvent(eventData)
+
+      // Assert
+      expect(result.success).toBe(false)
+      expect(result.error).toContain('Database connection failed')
+    })
+  })
+
+  describe('getEventById', () => {
+    it('should return event when found', async () => {
+      // Arrange
+      const testEvent = createTestEvent()
+      mockStore.findById.mockResolvedValue(testEvent)
+
+      // Act
+      const result = await service.getEventById(testEvent.id)
+
+      // Assert
+      expect(result.success).toBe(true)
+      expect(result.data).toEqual(testEvent)
+    })
+
+    it('should return not found when event does not exist', async () => {
+      // Arrange
+      const nonExistentId = 'non-existent-id'
+      mockStore.findById.mockResolvedValue(null)
+
+      // Act
+      const result = await service.getEventById(nonExistentId)
+
+      // Assert
+      expect(result.success).toBe(false)
+      expect(result.error).toBe('Event not found')
+    })
+  })
+})
+```
+
+### Testes de Integração com API
+```typescript
+// tests/integration/api/events.test.ts
+import { createTestServer } from '../../test/helpers/server'
+import { createAuthenticatedUser } from '../../test/helpers/auth'
+import { createTestEvent } from '../../test/fixtures/events'
+
+describe('Events API Integration', () => {
+  let server: any
+  let authToken: string
+  let testUser: any
+
+  beforeAll(async () => {
+    server = await createTestServer()
+    testUser = await createAuthenticatedUser()
+    authToken = testUser.token
+  })
+
+  afterAll(async () => {
+    await server.close()
+  })
+
+  describe('POST /api/events', () => {
+    it('should create event with authentication', async () => {
+      // Arrange
+      const eventData = createTestEvent({
+        source: 'api-test',
+        payload: { integration: 'test' }
+      })
+
+      // Act
+      const response = await server.inject({
+        method: 'POST',
+        url: '/api/events',
+        headers: {
+          'Authorization': `Bearer ${authToken}`,
+          'Content-Type': 'application/json'
+        },
+        payload: eventData
+      })
+
+      // Assert
+      expect(response.statusCode).toBe(201)
+      const responseBody = JSON.parse(response.body)
+      expect(responseBody.success).toBe(true)
+      expect(responseBody.data).toHaveProperty('id')
+      expect(responseBody.data.source).toBe('api-test')
+    })
+
+    it('should reject request without authentication', async () => {
+      // Arrange
+      const eventData = createTestEvent()
+
+      // Act
+      const response = await server.inject({
+        method: 'POST',
+        url: '/api/events',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        payload: eventData
+      })
+
+      // Assert
+      expect(response.statusCode).toBe(401)
+      const responseBody = JSON.parse(response.body)
+      expect(responseBody.success).toBe(false)
+      expect(responseBody.error).toContain('Authentication required')
+    })
+
+    it('should validate required fields', async () => {
+      // Arrange
+      const invalidEvent = {
+        // Missing required 'source' field
+        payload: { test: 'data' }
+      }
+
+      // Act
+      const response = await server.inject({
+        method: 'POST',
+        url: '/api/events',
+        headers: {
+          'Authorization': `Bearer ${authToken}`,
+          'Content-Type': 'application/json'
+        },
+        payload: invalidEvent
+      })
+
+      // Assert
+      expect(response.statusCode).toBe(400)
+      const responseBody = JSON.parse(response.body)
+      expect(responseBody.success).toBe(false)
+      expect(responseBody.error).toContain('source')
+    })
+  })
+
+  describe('GET /api/events', () => {
+    it('should return user events', async () => {
+      // Arrange - Create some test events first
+      const event1 = await createEventForUser(testUser.id, { source: 'test1' })
+      const event2 = await createEventForUser(testUser.id, { source: 'test2' })
+
+      // Act
+      const response = await server.inject({
+        method: 'GET',
+        url: '/api/events',
+        headers: {
+          'Authorization': `Bearer ${authToken}`
+        }
+      })
+
+      // Assert
+      expect(response.statusCode).toBe(200)
+      const responseBody = JSON.parse(response.body)
+      expect(responseBody.success).toBe(true)
+      expect(Array.isArray(responseBody.data)).toBe(true)
+      expect(responseBody.data).toHaveLength(2)
+
+      const sources = responseBody.data.map((e: any) => e.source)
+      expect(sources).toContain('test1')
+      expect(sources).toContain('test2')
+    })
+
+    it('should support pagination', async () => {
+      // Act
+      const response = await server.inject({
+        method: 'GET',
+        url: '/api/events?page=1&limit=10',
+        headers: {
+          'Authorization': `Bearer ${authToken}`
+        }
+      })
+
+      // Assert
+      expect(response.statusCode).toBe(200)
+      const responseBody = JSON.parse(response.body)
+      expect(responseBody.success).toBe(true)
+      expect(responseBody.data).toHaveProperty('items')
+      expect(responseBody.data).toHaveProperty('total')
+      expect(responseBody.data).toHaveProperty('page')
+      expect(responseBody.data).toHaveProperty('limit')
+      expect(responseBody.data.items).toHaveLength(10)
+    })
+  })
+})
+```
+
+### Testes de Performance
+```typescript
+// tests/performance/event-throughput.test.ts
+import { EventService } from '../../src/services/eventService'
+import { MockEventStore } from '../../test/mocks/eventStore'
+import { createTestEvent } from '../../test/fixtures/events'
+
+describe('Event Service Performance', () => {
+  let service: EventService
+  let mockStore: MockEventStore
+
+  beforeEach(() => {
+    mockStore = new MockEventStore()
+    service = new EventService(mockStore)
+  })
+
+  it('should handle 1000 concurrent event creations within 1 second', async () => {
+    // Arrange
+    const eventPromises = Array.from({ length: 1000 }, (_, i) =>
+      service.createEvent(createTestEvent({
+        source: `performance-test-${i}`,
+        payload: { index: i, timestamp: Date.now() }
+      }))
+    )
+
+    // Act
+    const startTime = Date.now()
+    const results = await Promise.all(eventPromises)
+    const endTime = Date.now()
+
+    // Assert
+    const duration = endTime - startTime
+    expect(duration).toBeLessThan(1000) // Less than 1 second
+
+    const successfulResults = results.filter(r => r.success)
+    expect(successfulResults).toHaveLength(1000)
+
+    console.log(`Processed 1000 events in ${duration}ms (${1000 / (duration / 1000)} events/sec)`)
+  })
+
+  it('should maintain memory usage under 50MB for 10000 events', async () => {
+    // Arrange
+    const initialMemory = process.memoryUsage().heapUsed
+
+    // Act
+    const eventPromises = Array.from({ length: 10000 }, (_, i) =>
+      service.createEvent(createTestEvent({
+        source: `memory-test-${i}`,
+        payload: { data: 'x'.repeat(100) } // 100 bytes payload
+      }))
+    )
+
+    await Promise.all(eventPromises)
+
+    // Force garbage collection if available
+    if (global.gc) {
+      global.gc()
+    }
+
+    const finalMemory = process.memoryUsage().heapUsed
+
+    // Assert
+    const memoryIncrease = finalMemory - initialMemory
+    const memoryIncreaseMB = memoryIncrease / (1024 * 1024)
+
+    expect(memoryIncreaseMB).toBeLessThan(50) // Less than 50MB increase
+
+    console.log(`Memory increase: ${memoryIncreaseMB.toFixed(2)}MB`)
+  })
+})
+```

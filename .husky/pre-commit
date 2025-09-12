@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Run linting and type checking
+pnpm run check
+
+# Run tests if they exist
+pnpm run test 2>/dev/null || true

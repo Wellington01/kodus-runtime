@@ -1,0 +1,24 @@
+[package]
+name    = "kodus-addon"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib", "rlib"]        # necessário para gerar o .node e compilar em testes
+
+[dependencies]
+napi         = { version = "3.1", features = ["tokio_rt"] }
+napi-derive  = "3"
+kodus-core   = { path = "../core", default-features = false, features = ["async-runtime"] }
+tracing      = { workspace = true }
+tokio        = { workspace = true }
+uuid         = { workspace = true }
+chrono       = { workspace = true }
+
+[build-dependencies]
+napi-build   = "2.2.2"
+
+[package.metadata.napi]
+name = "kodus-runtime"

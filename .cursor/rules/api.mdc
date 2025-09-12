@@ -1,0 +1,57 @@
+---
+description: Regras Específicas para Desenvolvimento da API Elysia
+globs: apps/api/**/*.{ts,js}
+---
+
+# Desenvolvimento API (Elysia) - Regras Específicas
+
+## Rotas e Endpoints
+Ao trabalhar na API Elysia:
+- **Padrão RESTful**: Use `GET /events`, `POST /events/:id`
+- **Middleware obrigatório**: Sempre adicione CORS, helmet, validação JWT
+- **Respostas padronizadas**: Formato consistente `{success: boolean, data?: any, error?: string, timestamp: string}`
+- **Autenticação**: Middleware JWT em todas as rotas críticas
+- **Telemetria**: Spans OpenTelemetry em operações importantes
+
+## Validação e Segurança
+- **Schemas Elysia**: Use para validar todos os requests
+- **Rate limiting**: Implemente em rotas públicas
+- **Input sanitization**: Sempre sanitize dados de entrada
+- **Error handling**: Respostas de erro consistentes
+
+## Exemplos Práticos
+
+### Rota com Autenticação e Telemetria
+```typescript
+app.post('/events', authMiddleware, async ({ body, store }) => {
+  const span = telemetry.startSpan('create_event')
+  try {
+    const event = await eventService.create(body)
+    span.setAttribute('event.id', event.id)
+    return { success: true, data: event }
+  } catch (error) {
+    span.setStatus({ code: 2, message: error.message })
+    throw error
+  } finally {
+    span.end()
+  }
+})
+```
+
+### Validação com Schema
+```typescript
+const createEventSchema = t.Object({
+  payload: t.Any(),
+  source: t.String(),
+  priority: t.Optional(t.Union([
+    t.Literal('low'),
+    t.Literal('normal'),
+    t.Literal('high'),
+    t.Literal('critical')
+  ]))
+})
+
+app.post('/events', { body: createEventSchema }, async ({ body }) => {
+  // Lógica aqui
+})
+```
