@@ -1,0 +1,9 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+
+Evitar que handlers HTTP executem efeitos duplicados e exigir mecanismo de “Idempotency-Key” quando apropriado.
+
+@kody-sync

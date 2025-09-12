@@ -1,0 +1,9 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+
+avoid to use try-catch
+
+@kody-sync
