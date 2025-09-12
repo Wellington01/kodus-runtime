@@ -1,0 +1,9 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+
+Avoid console.log in any level.
+
+@kody-sync
