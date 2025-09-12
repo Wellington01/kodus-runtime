@@ -1,0 +1,167 @@
+---
+description: Regras Específicas para Desenvolvimento do Runtime Rust
+globs: apps/runtime/**/*.rs
+---
+
+# Desenvolvimento Runtime (Rust) - Regras Específicas
+
+## Padrões Rust
+Ao trabalhar no runtime Rust:
+- **cargo clippy**: Use para linting automático
+- **Result<T, E>**: Prefira para tratamento de erros
+- **tracing**: Use para logging (nunca println!)
+- **async/await**: Para operações assíncronas
+- **Documentação**: Use `///` para APIs públicas
+
+## Estrutura de Código
+- **Separação clara**: Lógica de negócio vs infraestrutura
+- **Traits**: Para interfaces e comportamentos
+- **Ownership**: Entenda borrowing e lifetimes
+- **Performance**: Considere alocações e clones
+
+## Segurança e Robustez
+- **Error handling**: Trate todos os erros apropriadamente
+- **Resource management**: RAII pattern
+- **Thread safety**: Use tipos thread-safe quando necessário
+- **Memory safety**: Aproveite garantias do Rust
+
+## Exemplos Práticos
+
+### Struct com Traits e Error Handling
+```rust
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Event {
+    pub id: Uuid,
+    pub source: String,
+    pub payload: Value,
+    pub metadata: EventMetadata,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum EventError {
+    #[error("Validation error: {0}")]
+    Validation(String),
+
+    #[error("Storage error: {0}")]
+    Storage(#[from] sled::Error),
+
+    #[error("Serialization error: {0}")]
+    Serialization(#[from] serde_json::Error),
+}
+
+pub type Result<T> = std::result::Result<T, EventError>;
+
+impl Event {
+    pub fn new(source: String, payload: Value) -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            source,
+            payload,
+            metadata: EventMetadata::default(),
+            created_at: Utc::now(),
+        }
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        if self.source.is_empty() {
+            return Err(EventError::Validation("Source cannot be empty".to_string()));
+        }
+
+        if self.payload.is_null() {
+            return Err(EventError::Validation("Payload cannot be null".to_string()));
+        }
+
+        Ok(())
+    }
+}
+```
+
+### Service com Dependency Injection
+```rust
+#[derive(Clone)]
+pub struct EventService {
+    store: Arc<dyn EventStore>,
+    telemetry: Arc<TelemetryService>,
+}
+
+#[async_trait]
+pub trait EventStore: Send + Sync {
+    async fn save(&self, event: &Event) -> Result<Uuid>;
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<Event>>;
+    async fn find_by_source(&self, source: &str) -> Result<Vec<Event>>;
+}
+
+impl EventService {
+    pub fn new(store: Arc<dyn EventStore>, telemetry: Arc<TelemetryService>) -> Self {
+        Self { store, telemetry }
+    }
+
+    pub async fn create_event(&self, source: String, payload: Value) -> Result<Event> {
+        let span = self.telemetry.start_span("create_event");
+
+        let mut event = Event::new(source, payload);
+        event.validate()?;
+
+        let id = self.store.save(&event).await?;
+        event.id = id;
+
+        span.set_attribute("event.id", id.to_string());
+        span.set_attribute("event.source", event.source.clone());
+
+        Ok(event)
+    }
+}
+```
+
+### Testes com Mocks
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    #[derive(Clone)]
+    struct MockEventStore {
+        events: Arc<tokio::sync::RwLock<HashMap<Uuid, Event>>>,
+    }
+
+    #[async_trait]
+    impl EventStore for MockEventStore {
+        async fn save(&self, event: &Event) -> Result<Uuid> {
+            let mut events = self.events.write().await;
+            let id = Uuid::new_v4();
+            let mut event_with_id = event.clone();
+            event_with_id.id = id;
+            events.insert(id, event_with_id);
+            Ok(id)
+        }
+
+        async fn find_by_id(&self, id: Uuid) -> Result<Option<Event>> {
+            let events = self.events.read().await;
+            Ok(events.get(&id).cloned())
+        }
+
+        async fn find_by_source(&self, source: &str) -> Result<Vec<Event>> {
+            let events = self.events.read().await;
+            Ok(events.values()
+                .filter(|e| e.source == source)
+                .cloned()
+                .collect())
+        }
+    }
+
+    #[tokio::test]
+    async fn test_create_event_success() {
+        let store = Arc::new(MockEventStore::default());
+        let telemetry = Arc::new(TelemetryService::new());
+        let service = EventService::new(store, telemetry);
+
+        let payload = serde_json::json!({"test": "data"});
+        let event = service.create_event("test-source".to_string(), payload).await.unwrap();
+
+        assert!(!event.id.to_string().is_empty());
+        assert_eq!(event.source, "test-source");
+    }
+}
+```

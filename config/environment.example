@@ -1,0 +1,59 @@
+# ===========================================
+# Kodus Runtime - Environment Configuration
+# ===========================================
+
+# -----------------------------------
+# SERVER CONFIGURATION
+# -----------------------------------
+PORT=3000
+NODE_ENV=development
+CORS_ORIGIN=http://localhost:5173,http://localhost:3000
+
+# -----------------------------------
+# JWT AUTHENTICATION
+# -----------------------------------
+JWT_ACCESS_SECRET=your-super-secret-access-key-change-this-in-production
+JWT_REFRESH_SECRET=your-super-secret-refresh-key-change-this-in-production
+JWT_ACCESS_EXPIRY=15m
+JWT_REFRESH_EXPIRY=7d
+
+# -----------------------------------
+# OPENTELEMETRY (Observability)
+# -----------------------------------
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+OTEL_SERVICE_NAME=kodus-runtime
+OTEL_SERVICE_VERSION=0.1.0
+OTEL_TRACES_EXPORTER=otlp
+OTEL_METRICS_EXPORTER=otlp
+OTEL_LOG_LEVEL=info
+
+# -----------------------------------
+# DATABASE
+# -----------------------------------
+DATABASE_URL=./data
+
+# -----------------------------------
+# SECURITY
+# -----------------------------------
+SECURITY_HEADERS_ENABLED=true
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100
+
+# -----------------------------------
+# DEVELOPMENT
+# -----------------------------------
+# Uncomment for development features
+# DEBUG=kodus:*
+# LOG_LEVEL=debug
+# ENABLE_SWAGGER=true
+
+# -----------------------------------
+# PRODUCTION OVERRIDES
+# -----------------------------------
+# For production, override these:
+# NODE_ENV=production
+# JWT_ACCESS_SECRET=<strong-random-secret>
+# JWT_REFRESH_SECRET=<different-strong-random-secret>
+# OTEL_EXPORTER_OTLP_ENDPOINT=https://your-otel-collector.com:443
+# CORS_ORIGIN=https://your-frontend.com
+# DATABASE_URL=/var/lib/kodus/data

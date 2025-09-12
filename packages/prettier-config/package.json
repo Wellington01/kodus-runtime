@@ -1,0 +1,9 @@
+{
+    "name": "@kodus/prettier-config",
+    "version": "0.1.0",
+    "description": "Shared Prettier configuration for Kodus Runtime",
+    "main": "index.json",
+    "files": [
+        "index.json"
+    ]
+}

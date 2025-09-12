@@ -1,0 +1,230 @@
+{
+  "$schema": "https://cursor.sh/schema/cursor-rules",
+  "name": "Kodus Runtime",
+  "description": "Regras específicas para desenvolvimento no projeto Kodus Runtime",
+  "version": "1.0.0",
+
+  "rules": [
+    {
+      "id": "monorepo-structure",
+      "name": "Estrutura de Monorepo",
+      "description": "Regras para organização do monorepo pnpm workspaces",
+      "when": {
+        "filePatterns": ["**/*"],
+        "languages": ["typescript", "javascript", "rust"]
+      },
+      "instructions": [
+        "Você está trabalhando em um monorepo usando pnpm workspaces",
+        "apps/: Aplicações executáveis (api, dashboard, runtime, etc.)",
+        "packages/: Pacotes compartilhados (@kodus/*)",
+        "tools/: Ferramentas de desenvolvimento",
+        "config/: Configurações globais",
+        "",
+        "Ao criar novos arquivos:",
+        "• Use imports relativos apropriados (`../../packages/utils` para apps)",
+        "• Prefira imports de workspace (`@kodus/auth` vs caminhos relativos longos)",
+        "• Mantenha dependências organizadas no `pnpm-workspace.yaml`"
+      ]
+    },
+    {
+      "id": "naming-conventions",
+      "name": "Convenções de Nomenclatura",
+      "description": "Padrões consistentes de nomenclatura no projeto",
+      "when": {
+        "filePatterns": ["**/*"],
+        "languages": ["typescript", "javascript", "rust", "json"]
+      },
+      "instructions": [
+        "Siga estas convenções consistentes:",
+        "• Arquivos: camelCase para componentes React, PascalCase para classes Rust",
+        "• Funções: camelCase, descritivas (ex: `persistEvent`, `validateUser`)",
+        "• Variáveis: camelCase, evite abreviações desnecessárias",
+        "• Constantes: SCREAMING_SNAKE_CASE",
+        "• Tipos/Interfaces: PascalCase (ex: `EventData`, `UserService`)"
+      ]
+    }
+  ],
+
+  "appRules": [
+    {
+      "id": "api-development",
+      "name": "Desenvolvimento API (Elysia)",
+      "description": "Regras específicas para desenvolvimento da API Node.js com Elysia",
+      "when": {
+        "filePatterns": ["apps/api/**/*"],
+        "languages": ["typescript"]
+      },
+      "instructions": [
+        "Ao trabalhar na API Elysia:",
+        "• Rotas: Use padrão RESTful (`GET /events`, `POST /events/:id`)",
+        "• Middleware: Sempre adicione CORS, helmet, e validação JWT",
+        "• Respostas: Padronize formato `{success: boolean, data?: any, error?: string, timestamp: string}`",
+        "• Autenticação: Use middleware JWT em todas as rotas críticas",
+        "• Telemetria: Adicione spans OpenTelemetry em operações importantes",
+        "• Validação: Use schemas do Elysia para validar requests"
+      ],
+      "examples": [
+        {
+          "description": "Exemplo de rota com autenticação e telemetria",
+          "code": "app.post('/events', authMiddleware, async ({ body, store }) => {\n  const span = telemetry.startSpan('create_event')\n  try {\n    const event = await eventService.create(body)\n    span.setAttribute('event.id', event.id)\n    return { success: true, data: event }\n  } finally {\n    span.end()\n  }\n})"
+        }
+      ]
+    },
+    {
+      "id": "dashboard-development",
+      "name": "Desenvolvimento Dashboard (React)",
+      "description": "Regras específicas para desenvolvimento do dashboard React",
+      "when": {
+        "filePatterns": ["apps/dashboard/**/*"],
+        "languages": ["typescript", "typescriptreact"]
+      },
+      "instructions": [
+        "Ao trabalhar no dashboard React:",
+        "• Componentes: Use PascalCase, crie em `src/components/`",
+        "• Hooks: Use prefixo `use` (ex: `useEvents`, `useAuth`)",
+        "• Páginas: Organize em `src/pages/` por funcionalidade",
+        "• Estado: Use React Query para dados, Context para auth",
+        "• Styling: Use Tailwind CSS classes diretamente nos componentes",
+        "• API Calls: Centralize em hooks customizados",
+        "• Tipagem: Sempre use TypeScript com tipos do `@kodus/types`"
+      ],
+      "examples": [
+        {
+          "description": "Exemplo de hook customizado",
+          "code": "export const useEvents = () => {\n  return useQuery({\n    queryKey: ['events'],\n    queryFn: () => apiClient.get('/events')\n  })\n}"
+        },
+        {
+          "description": "Exemplo de componente",
+          "code": "export const EventList = () => {\n  const { data: events, isLoading } = useEvents()\n\n  if (isLoading) return <div>Loading...</div>\n\n  return (\n    <div className=\"grid gap-4\">\n      {events?.map(event => (\n        <EventCard key={event.id} event={event} />\n      ))}\n    </div>\n  )\n}"
+        }
+      ]
+    }
+  ],
+
+  "packageRules": [
+    {
+      "id": "config-packages",
+      "name": "Pacotes de Configuração",
+      "description": "Regras para desenvolvimento de pacotes de configuração e autenticação",
+      "when": {
+        "filePatterns": ["packages/config/**/*", "packages/auth/**/*"],
+        "languages": ["typescript"]
+      },
+      "instructions": [
+        "Ao trabalhar em pacotes de configuração:",
+        "• Separação de responsabilidades: Config separado de lógica de negócio",
+        "• Validação: Sempre valide configurações de ambiente",
+        "• Defaults: Forneça valores padrão sensatos",
+        "• Type Safety: Use enums para valores fixos",
+        "• Documentação: Adicione JSDoc em funções públicas"
+      ],
+      "examples": [
+        {
+          "description": "Exemplo de configuração tipada",
+          "code": "export interface Config {\n  port: number\n  jwt: {\n    secret: string\n    expiry: string\n  }\n  database: {\n    url: string\n    maxConnections: number\n  }\n}\n\nexport const defaultConfig: Config = {\n  port: 3000,\n  jwt: {\n    secret: 'change-in-production',\n    expiry: '15m'\n  },\n  database: {\n    url: './data',\n    maxConnections: 10\n  }\n}"
+        }
+      ]
+    },
+    {
+      "id": "utility-packages",
+      "name": "Pacotes de Utilitários",
+      "description": "Regras para desenvolvimento de pacotes de utilitários e tipos",
+      "when": {
+        "filePatterns": ["packages/utils/**/*", "packages/types/**/*"],
+        "languages": ["typescript"]
+      },
+      "instructions": [
+        "Ao trabalhar em pacotes de utilitários:",
+        "• Funções puras: Prefira funções sem side effects",
+        "• Tipos genéricos: Use generics quando apropriado",
+        "• Reutilização: Foque em funções reutilizáveis",
+        "• Testabilidade: Mantenha funções simples e testáveis",
+        "• Documentação: Explique casos de uso e exemplos"
+      ],
+      "examples": [
+        {
+          "description": "Função utilitária com generics",
+          "code": "export const validateRequired = <T>(\n  value: T | null | undefined,\n  fieldName: string\n): T => {\n  if (value == null) {\n    throw new Error(`${fieldName} is required`)\n  }\n  return value\n}"
+        },
+        {
+          "description": "Interface com tipos genéricos",
+          "code": "export interface Event<T = any> {\n  id: string\n  metadata: EventMetadata\n  payload: T\n}"
+        }
+      ]
+    }
+  ],
+
+  "languageRules": [
+    {
+      "id": "rust-development",
+      "name": "Desenvolvimento Rust",
+      "description": "Regras específicas para desenvolvimento Rust no runtime",
+      "when": {
+        "filePatterns": ["apps/runtime/crates/**/*"],
+        "languages": ["rust"]
+      },
+      "instructions": [
+        "• Use `cargo clippy` para linting",
+        "• Prefira `Result<T, E>` para error handling",
+        "• Use `tracing` para logging (não println!)",
+        "• Documente APIs públicas com `///`",
+        "• Use `#[derive(Debug)]` em structs de dados"
+      ]
+    },
+    {
+      "id": "typescript-development",
+      "name": "Desenvolvimento TypeScript/JavaScript",
+      "description": "Regras para desenvolvimento TypeScript/JavaScript",
+      "when": {
+        "languages": ["typescript", "javascript", "typescriptreact"]
+      },
+      "instructions": [
+        "• Use ESLint e Prettier (configurados no projeto)",
+        "• Prefira `async/await` sobre Promises",
+        "• Use `const` por padrão, `let` apenas quando necessário",
+        "• Evite `any`, use tipos apropriados",
+        "• Mantenha funções pequenas (< 50 linhas)"
+      ]
+    }
+  ],
+
+  "workflowRules": [
+    {
+      "id": "testing-practices",
+      "name": "Práticas de Teste",
+      "description": "Regras para escrita e execução de testes",
+      "when": {
+        "filePatterns": ["**/*.test.*", "**/*.spec.*", "**/tests/**/*", "**/__tests__/**/*"]
+      },
+      "instructions": [
+        "• Escreva testes para lógica crítica",
+        "• Use nomes descritivos (`should_persist_event`, `should_validate_email`)",
+        "• Teste casos de erro também",
+        "• Use fixtures para dados de teste"
+      ]
+    },
+    {
+      "id": "git-practices",
+      "name": "Práticas Git",
+      "description": "Regras para commits e versionamento",
+      "when": {
+        "filePatterns": ["**/*"]
+      },
+      "instructions": [
+        "• Commits pequenos e descritivos",
+        "• Use conventional commits (`feat:`, `fix:`, `docs:`)",
+        "• Mantenha branch `main` sempre funcional",
+        "• Use PRs para mudanças significativas"
+      ]
+    }
+  ],
+
+  "metadata": {
+    "author": "Kodus Runtime Team",
+    "created": "2025-01-11",
+    "lastUpdated": "2025-01-11",
+    "projectType": "monorepo",
+    "technologies": ["TypeScript", "Rust", "React", "Node.js", "Elysia", "pnpm"],
+    "frameworks": ["Elysia", "React", "Vite", "TailwindCSS"]
+  }
+}

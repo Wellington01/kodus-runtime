@@ -1,0 +1,119 @@
+---
+description: Regras Específicas para Desenvolvimento do Dashboard React
+globs: apps/dashboard/**/*.{tsx,ts,jsx,js}
+---
+
+# Desenvolvimento Dashboard (React) - Regras Específicas
+
+## Componentes e Estrutura
+Ao trabalhar no dashboard React:
+- **PascalCase**: Use para nomear componentes
+- **Estrutura organizada**: `src/components/`, `src/pages/`, `src/hooks/`
+- **Componentes funcionais**: Prefira sobre class components
+- **Props interface**: Sempre defina tipos para props
+
+## Estado e Dados
+- **React Query**: Para gerenciamento de estado servidor
+- **Context API**: Para estado global (auth, theme, etc.)
+- **Custom hooks**: Centralize lógica reutilizável
+- **Loading states**: Sempre trate estados de carregamento
+
+## Estilização
+- **Tailwind CSS**: Use classes diretamente nos componentes
+- **Design system**: Consistente com tokens de design
+- **Responsividade**: Mobile-first approach
+- **Acessibilidade**: Considere contrastes e navegação por teclado
+
+## Exemplos Práticos
+
+### Hook Customizado com React Query
+```typescript
+// src/hooks/useEvents.ts
+export const useEvents = () => {
+  return useQuery({
+    queryKey: ['events'],
+    queryFn: () => apiClient.get('/events'),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 3
+  })
+}
+
+// Uso no componente
+export const useEventsData = () => {
+  const { data: events, isLoading, error } = useEvents()
+
+  return {
+    events: events?.data || [],
+    isLoading,
+    error: error?.message
+  }
+}
+```
+
+### Componente com Loading e Error States
+```typescript
+export const EventList = () => {
+  const { events, isLoading, error } = useEventsData()
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <span className="ml-2">Carregando eventos...</span>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+        <p className="text-red-800">Erro ao carregar eventos: {error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="mt-2 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {events.map(event => (
+        <EventCard key={event.id} event={event} />
+      ))}
+    </div>
+  )
+}
+```
+
+### Componente com Props Interface
+```typescript
+interface EventCardProps {
+  event: {
+    id: string
+    source: string
+    payload: any
+    createdAt: string
+  }
+  onClick?: () => void
+}
+
+export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
+  return (
+    <div
+      className="p-4 border rounded-lg hover:shadow-md transition-shadow cursor-pointer"
+      onClick={onClick}
+    >
+      <h3 className="font-semibold text-gray-900">{event.source}</h3>
+      <p className="text-sm text-gray-600 mt-1">
+        {new Date(event.createdAt).toLocaleDateString()}
+      </p>
+      <pre className="text-xs text-gray-500 mt-2 overflow-hidden">
+        {JSON.stringify(event.payload, null, 2).slice(0, 100)}...
+      </pre>
+    </div>
+  )
+}
+```

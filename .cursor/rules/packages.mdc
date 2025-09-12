@@ -1,0 +1,272 @@
+---
+description: Regras Específicas para Desenvolvimento de Pacotes Compartilhados
+globs: packages/**/*.{ts,js}
+---
+
+# Desenvolvimento de Pacotes Compartilhados - Regras Específicas
+
+## Tipos e Interfaces (packages/types)
+Ao trabalhar em pacotes de tipos:
+- **TypeScript strict**: Sempre use configurações strictas
+- **Generic types**: Use generics quando apropriado
+- **Discriminated unions**: Para tipos que podem ter formas diferentes
+- **Branded types**: Para type safety adicional
+- **Documentação**: JSDoc em todos os tipos públicos
+
+## Utilitários (packages/utils)
+Ao trabalhar em pacotes de utilitários:
+- **Funções puras**: Sem side effects
+- **Imutabilidade**: Não modifique parâmetros de entrada
+- **Type safety**: Tipos específicos, evite `any`
+- **Performance**: Considere algoritmos eficientes
+- **Testabilidade**: Funções pequenas e focadas
+
+## Configuração (packages/config, packages/auth)
+Ao trabalhar em pacotes de configuração:
+- **Validação rigorosa**: Valide todas as configurações
+- **Valores padrão**: Sempre forneça defaults sensatos
+- **Environment variables**: Use para configurações sensíveis
+- **Type safety**: Enums para valores fixos
+- **Documentação**: Exemplos de uso
+
+## Exemplos Práticos
+
+### Tipos com Discriminated Unions
+```typescript
+// packages/types/src/events.ts
+export type EventPriority = 'low' | 'normal' | 'high' | 'critical'
+
+export interface BaseEvent {
+  id: string
+  source: string
+  timestamp: Date
+  correlationId?: string
+}
+
+export interface DataEvent extends BaseEvent {
+  type: 'data'
+  payload: Record<string, any>
+  schema?: string
+}
+
+export interface CommandEvent extends BaseEvent {
+  type: 'command'
+  action: string
+  parameters: Record<string, any>
+  userId: string
+}
+
+export interface ErrorEvent extends BaseEvent {
+  type: 'error'
+  error: {
+    code: string
+    message: string
+    stack?: string
+  }
+  context?: Record<string, any>
+}
+
+export type Event = DataEvent | CommandEvent | ErrorEvent
+
+// Type guard functions
+export const isDataEvent = (event: Event): event is DataEvent => event.type === 'data'
+export const isCommandEvent = (event: Event): event is CommandEvent => event.type === 'command'
+export const isErrorEvent = (event: Event): event is ErrorEvent => event.type === 'error'
+```
+
+### Utilitários com Generics e Type Safety
+```typescript
+// packages/utils/src/validation.ts
+export class ValidationError extends Error {
+  constructor(
+    message: string,
+    public field: string,
+    public value: any
+  ) {
+    super(message)
+    this.name = 'ValidationError'
+  }
+}
+
+export const validateRequired = <T>(
+  value: T | null | undefined,
+  fieldName: string
+): T => {
+  if (value == null || (typeof value === 'string' && value.trim() === '')) {
+    throw new ValidationError(`${fieldName} is required`, fieldName, value)
+  }
+  return value
+}
+
+export const validateEmail = (email: string, fieldName = 'email'): string => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(email)) {
+    throw new ValidationError(`Invalid email format`, fieldName, email)
+  }
+  return email
+}
+
+export const validateLength = (
+  value: string,
+  min: number,
+  max: number,
+  fieldName: string
+): string => {
+  if (value.length < min) {
+    throw new ValidationError(`${fieldName} must be at least ${min} characters`, fieldName, value)
+  }
+  if (value.length > max) {
+    throw new ValidationError(`${fieldName} must be at most ${max} characters`, fieldName, value)
+  }
+  return value
+}
+
+// Composable validation
+export type Validator<T> = (value: T, fieldName: string) => T
+
+export const composeValidators = <T>(
+  ...validators: Validator<T>[]
+): Validator<T> => {
+  return (value: T, fieldName: string): T => {
+    return validators.reduce((acc, validator) => validator(acc, fieldName), value)
+  }
+}
+
+// Usage example
+export const validateUserName = composeValidators(
+  validateRequired,
+  (value: string, fieldName: string) => validateLength(value, 2, 50, fieldName),
+  (value: string, fieldName: string) => {
+    if (!/^[a-zA-Z0-9_-]+$/.test(value)) {
+      throw new ValidationError(`${fieldName} contains invalid characters`, fieldName, value)
+    }
+    return value
+  }
+)
+```
+
+### Configuração com Validação e Defaults
+```typescript
+// packages/config/src/index.ts
+import { validateRequired, validateEmail } from '@kodus/utils/validation'
+
+export interface DatabaseConfig {
+  host: string
+  port: number
+  database: string
+  username: string
+  password: string
+  ssl: boolean
+  maxConnections: number
+  acquireTimeoutMillis: number
+  createTimeoutMillis: number
+  destroyTimeoutMillis: number
+  reapIntervalMillis: number
+  createRetryIntervalMillis: number
+}
+
+export interface AuthConfig {
+  jwtSecret: string
+  jwtExpiresIn: string
+  refreshTokenExpiresIn: string
+  bcryptRounds: number
+  maxLoginAttempts: number
+  lockoutDurationMinutes: number
+}
+
+export interface AppConfig {
+  port: number
+  nodeEnv: 'development' | 'production' | 'test'
+  corsOrigins: string[]
+  rateLimitWindowMs: number
+  rateLimitMaxRequests: number
+  logLevel: 'error' | 'warn' | 'info' | 'debug'
+}
+
+export interface Config {
+  app: AppConfig
+  database: DatabaseConfig
+  auth: AuthConfig
+}
+
+const defaultConfig: Config = {
+  app: {
+    port: 3000,
+    nodeEnv: 'development',
+    corsOrigins: ['http://localhost:3000', 'http://localhost:5173'],
+    rateLimitWindowMs: 15 * 60 * 1000, // 15 minutes
+    rateLimitMaxRequests: 100,
+    logLevel: 'info'
+  },
+  database: {
+    host: 'localhost',
+    port: 5432,
+    database: 'kodus_runtime',
+    username: 'postgres',
+    password: '',
+    ssl: false,
+    maxConnections: 20,
+    acquireTimeoutMillis: 60000,
+    createTimeoutMillis: 30000,
+    destroyTimeoutMillis: 5000,
+    reapIntervalMillis: 1000,
+    createRetryIntervalMillis: 200
+  },
+  auth: {
+    jwtSecret: 'change-this-in-production',
+    jwtExpiresIn: '15m',
+    refreshTokenExpiresIn: '7d',
+    bcryptRounds: 12,
+    maxLoginAttempts: 5,
+    lockoutDurationMinutes: 15
+  }
+}
+
+export const loadConfig = (): Config => {
+  const config = { ...defaultConfig }
+
+  // Load from environment variables
+  if (process.env.PORT) {
+    config.app.port = parseInt(process.env.PORT, 10)
+  }
+
+  if (process.env.NODE_ENV) {
+    config.app.nodeEnv = process.env.NODE_ENV as Config['app']['nodeEnv']
+  }
+
+  if (process.env.DATABASE_URL) {
+    // Parse DATABASE_URL
+    const url = new URL(process.env.DATABASE_URL)
+    config.database.host = url.hostname
+    config.database.port = parseInt(url.port, 10)
+    config.database.database = url.pathname.slice(1)
+    config.database.username = url.username
+    config.database.password = url.password
+  }
+
+  if (process.env.JWT_SECRET) {
+    config.auth.jwtSecret = process.env.JWT_SECRET
+  }
+
+  return validateConfig(config)
+}
+
+export const validateConfig = (config: Config): Config => {
+  // Validate app config
+  validateRequired(config.app.port, 'app.port')
+  validateRequired(config.app.nodeEnv, 'app.nodeEnv')
+
+  // Validate database config
+  validateRequired(config.database.host, 'database.host')
+  validateRequired(config.database.database, 'database.database')
+  validateRequired(config.database.username, 'database.username')
+
+  // Validate auth config
+  validateRequired(config.auth.jwtSecret, 'auth.jwtSecret')
+  if (config.auth.jwtSecret === 'change-this-in-production') {
+    console.warn('WARNING: Using default JWT secret. Change AUTH_JWT_SECRET in production!')
+  }
+
+  return config
+}
+```

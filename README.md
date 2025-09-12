@@ -1,6 +1,6 @@
 # Kodus Runtime
 
-Um sistema de runtime para processamento de eventos com persistência durável, desenvolvido em Rust.
+Um sistema completo de processamento de eventos com persistência durável, desenvolvido como monorepo com Rust, Node.js e React.
 
 ## 🚀 Funcionalidades
 
@@ -22,36 +22,180 @@ Um sistema de runtime para processamento de eventos com persistência durável, 
 - **Workflow Engine**: Processamento complexo de eventos
 - **Bridge Node.js**: Integração completa com TypeScript/JavaScript
 
-## 📦 Estrutura do Projeto
+## 🔐 Autenticação e Segurança
+
+### **Sistema JWT Completo**
+- ✅ **Login/Register**: Autenticação de usuários
+- ✅ **Refresh Tokens**: Renovação automática de sessão
+- ✅ **Role-based Access**: Controle de permissões (Admin/User/Service)
+- ✅ **Protected Routes**: Todas as rotas críticas protegidas
+- ✅ **Token Validation**: Verificação automática de tokens
+
+### **Como Usar:**
+
+#### **1. Login**
+```bash
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@kodus.dev", "password": "admin123"}'
+```
+
+#### **2. Usar Token**
+```bash
+curl -X POST http://localhost:3000/api/events \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"payload": {"test": "data"}, "source": "demo"}'
+```
+
+#### **3. Refresh Token**
+```bash
+curl -X POST http://localhost:3000/api/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"refreshToken": "YOUR_REFRESH_TOKEN"}'
+```
+
+### **Usuários Padrão:**
+- **Admin**: `admin@kodus.dev` / `admin123`
+- **Criar novos usuários** via `/api/auth/register`
+
+### **Rotas Protegidas:**
+- ✅ `POST /api/events` - Requer autenticação
+- ✅ `GET /api/events/*` - Requer autenticação
+- ✅ `POST /api/workflows/*` - Requer autenticação
+- ✅ `GET /api/auth/me` - Requer autenticação
+
+### **Rotas Públicas:**
+- ✅ `POST /api/auth/login` - Login público
+- ✅ `POST /api/auth/register` - Registro público
+- ✅ `POST /api/auth/refresh` - Refresh token
+- ✅ `GET /api/health` - Health check
+
+## 📦 Estrutura do Monorepo
 
 ```
 kodus-runtime/
-├── crates/
-│   ├── core/           # Núcleo do sistema
-│   ├── adapters/       # Adaptadores externos
-│   └── ts-addon/       # Bridge NAPI
-├── examples/           # Exemplos de uso
-├── tests/             # Testes
-└── xtask/             # Ferramentas de automação
+├── 📁 apps/                    # Todas as aplicações
+│   ├── api/                   # API Node.js (Elysia)
+│   ├── dashboard/            # Dashboard React (Vite)
+│   ├── runtime/              # Runtime Rust (event-driven)
+│   ├── queue-worker/         # Worker de filas
+│   ├── event-processor/      # Processador de eventos
+│   └── cli/                  # CLI tool
+├── 📁 packages/               # Pacotes compartilhados
+│   ├── ui/                   # Componentes React
+│   ├── types/                # TypeScript types
+│   ├── utils/                # Utilitários
+│   └── config/               # Configurações
+├── 📁 tools/                  # Ferramentas de desenvolvimento
+│   ├── scripts/              # Scripts de automação
+│   ├── docker/               # Configurações Docker
+│   ├── ci/                   # CI/CD
+│   └── xtask/                # Ferramentas Rust
+├── 📁 docs/                   # Documentação
+└── 📁 config/                 # Configurações globais
 ```
 
-## 🛠️ Instalação
+## 🛠️ Instalação e Setup
+
+### **Pré-requisitos**
+- **Node.js 18+**: [Download aqui](https://nodejs.org/)
+- **Rust 1.70+**: [Instalação](https://rustup.rs/)
+- **pnpm**: `npm install -g pnpm`
+
+### **Instalação Passo-a-Passo**
 
 ```bash
-# Clone o repositório
+# 1. Clone o repositório
 git clone <repository-url>
 cd kodus-runtime
 
-# Instale as dependências
-cargo build
+# 2. Configure variáveis de ambiente
+cp config/environment.example .env
+# Edite .env com suas configurações
 
-# Execute os testes
-cargo test
+# 3. Instalar dependências Node.js
+pnpm install
 
-# Execute os exemplos
-cargo run --example basic
-cargo run --example improved
+# 4. Build do runtime Rust
+cargo build --release
+
+# 5. Executar tudo em desenvolvimento
+pnpm run dev:all
 ```
+
+### **Configuração de Ambiente**
+
+#### **Arquivo .env**
+```bash
+# Copie o arquivo de exemplo
+cp config/environment.example .env
+
+# Configure as seguintes variáveis:
+PORT=3000
+JWT_ACCESS_SECRET=your-secret-key-here
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+```
+
+#### **Usuários Padrão**
+- **Email**: `admin@kodus.dev`
+- **Senha**: `admin123`
+- **Role**: Admin
+
+### **Executar Serviços Individualmente**
+
+```bash
+# API apenas
+pnpm run dev:api        # http://localhost:3000
+
+# Dashboard apenas
+pnpm run dev:dashboard  # http://localhost:5173
+
+# Tudo junto
+pnpm run dev:all        # Ambos simultaneamente
+```
+
+### **Verificar Instalação**
+
+```bash
+# 1. Verificar se a API está rodando
+curl http://localhost:3000/api/health
+
+# 2. Fazer login
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@kodus.dev", "password": "admin123"}'
+
+# 3. Criar um evento (com token)
+curl -X POST http://localhost:3000/api/events \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"payload": {"test": "ok"}, "source": "setup-test"}'
+```
+
+### **Comandos Úteis**
+
+```bash
+# Desenvolvimento
+pnpm run check          # Lint + format + type-check
+pnpm run fix           # Correção automática
+pnpm run build:all     # Build completo
+pnpm run clean         # Limpeza completa
+
+# Quality assurance
+pnpm run type-check    # Verificar tipos
+pnpm run lint         # Verificar código
+pnpm run format       # Formatar código
+
+# Testing (futuro)
+pnpm run test         # Executar testes
+pnpm run test:watch   # Testes em modo watch
+```
+
+Acesse:
+- **API**: http://localhost:3000
+- **Dashboard**: http://localhost:5173
+- **API Docs**: http://localhost:3000/
 
 ## 📁 Organização de Dados
 

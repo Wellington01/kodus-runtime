@@ -71,6 +71,11 @@ impl DurableStore {
     // Persistir eventos tipados
     pub async fn persist_event(&self, event: &Event) -> Result<Uuid> {
         let id = Uuid::new_v4();
+        self.persist_event_inner(event, &id).await?;
+        Ok(id)
+    }
+
+    async fn persist_event_inner(&self, event: &Event, id: &Uuid) -> Result<()> {
         let serialized = serde_json::to_vec(event)?;
 
         // Gravar corpo do evento em árvore dedicada
@@ -95,7 +100,7 @@ impl DurableStore {
         }
 
         self.db.flush_async().await?;
-        Ok(id)
+        Ok(())
     }
 
     // Batching para performance
@@ -207,7 +212,7 @@ impl DurableStore {
     // Estatísticas do store
     pub fn stats(&self) -> Result<StoreStats> {
         let total_events = self.tree_events()?.len();
-        
+
         Ok(StoreStats {
             total_events,
             tree_stats: None, // TreeStats não está disponível na versão atual do sled
@@ -217,7 +222,7 @@ impl DurableStore {
     // Busca por metadata
     pub fn find_by_source(&self, source: &str) -> Result<Vec<(Uuid, Event)>> {
         let mut results = Vec::new();
-        
+
         let idx = self.tree_idx_source()?;
         let prefix = {
             let mut p = Vec::new();
@@ -235,14 +240,14 @@ impl DurableStore {
                 }
             }
         }
-        
+
         Ok(results)
     }
 
     // Busca por correlation_id
     pub fn find_by_correlation_id(&self, correlation_id: Uuid) -> Result<Vec<(Uuid, Event)>> {
         let mut results = Vec::new();
-        
+
         let idx = self.tree_idx_corr()?;
         let mut prefix = Vec::new();
         prefix.extend_from_slice(correlation_id.as_bytes());
@@ -256,7 +261,7 @@ impl DurableStore {
                 }
             }
         }
-        
+
         Ok(results)
     }
 }
@@ -283,11 +288,11 @@ impl CachedStore {
 
     pub async fn persist_event(&self, event: &Event) -> Result<Uuid> {
         let id = self.store.persist_event(event).await?;
-        
+
         // Adicionar ao cache
         let mut cache = self.cache.write().await;
         cache.insert(id, event.clone());
-        
+
         Ok(id)
     }
 

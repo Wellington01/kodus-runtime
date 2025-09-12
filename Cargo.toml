@@ -1,9 +1,16 @@
 [workspace]
 members = [
-  "crates/core",
-  "crates/adapters",
-  "crates/ts-addon",
-  "xtask"
+  "apps/runtime/crates/core",
+  "apps/runtime/crates/adapters",
+  "apps/runtime/crates/ts-addon",
+  "tools/xtask"
+]
+exclude = [
+  "target",
+  "data",
+  "node_modules",
+  ".git",
+  "docs/book"
 ]
 resolver = "3"
 
@@ -20,6 +27,10 @@ tracing              = "0.1.40"
 tracing-subscriber   = { version = "0.3.19", features = ["env-filter", "fmt"] }
 opentelemetry        = "0.30"
 opentelemetry_sdk    = { version = "0.30", features = ["rt-tokio", "metrics"] }
+opentelemetry-otlp   = { version = "0.30", features = ["grpc-tonic", "metrics", "trace"] }
+tracing-opentelemetry = "0.27"
+meter_provider       = "0.30"
+opentelemetry-api    = "0.30"
 serde                = { version = "1.0.203", features = ["derive"] }
 uuid                 = { version = "1.8", features = ["v4", "serde"] }
 thiserror            = "1.0"
