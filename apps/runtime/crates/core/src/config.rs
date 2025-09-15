@@ -108,18 +108,18 @@ impl Default for QueueConfig {
 }
 
 
-// impl Default for TelemetryConfig {
-//     fn default() -> Self {
-//         Self {
-//             enabled: false,
-//             endpoint: "http://localhost:4318".to_string(),
-//             service_name: "kodus-runtime".to_string(),
-//             service_version: env!("CARGO_PKG_VERSION").to_string(),
-//             metrics_enabled: true,
-//             tracing_enabled: true,
-//         }
-//     }
-// }
+impl Default for TelemetryConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            endpoint: "http://localhost:4318".to_string(),
+            service_name: "kodus-runtime".to_string(),
+            service_version: env!("CARGO_PKG_VERSION").to_string(),
+            metrics_enabled: true,
+            tracing_enabled: true,
+        }
+    }
+}
 
 impl Config {
     pub fn from_file(path: &str) -> anyhow::Result<Self> {
@@ -176,17 +176,17 @@ impl Config {
         }
     }
 
-    // /// Retorna o caminho absoluto para o diretório de dados
-    // pub fn get_data_dir(&self) -> anyhow::Result<PathBuf> {
-    //     let data_path = PathBuf::from(&self.store.data_dir);
-        
-    //     if data_path.is_absolute() {
-    //         Ok(data_path)
-    //     } else {
-    //         let current_dir = std::env::current_dir()?;
-    //         Ok(current_dir.join(data_path))
-    //     }
-    // }
+    /// Retorna o caminho absoluto para o diretório de dados
+    pub fn get_data_dir(&self) -> anyhow::Result<PathBuf> {
+        let data_path = PathBuf::from(&self.store.data_dir);
+
+        if data_path.is_absolute() {
+            Ok(data_path)
+        } else {
+            let current_dir = std::env::current_dir()?;
+            Ok(current_dir.join(data_path))
+        }
+    }
 
     /// Cria o diretório de dados se não existir
     pub fn ensure_data_dir(&self) -> anyhow::Result<()> {
@@ -194,4 +194,4 @@ impl Config {
         std::fs::create_dir_all(&data_dir)?;
         Ok(())
     }
-} 
+}

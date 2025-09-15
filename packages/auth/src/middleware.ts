@@ -1,6 +1,5 @@
 import { JWTPayload, User, UserRole, AuthMiddlewareOptions } from './types.js'
 import { jwtService } from './jwt.js'
-import { logger } from '@kodus/config'
 
 /**
  * Authentication middleware for protected routes
@@ -55,7 +54,7 @@ export function authenticate(options: AuthMiddlewareOptions = {}) {
       req.user = user
       req.userId = user.id
 
-      logger.info('Authentication successful', {
+      console.log('Authentication successful', {
         userId: user.id,
         email: user.email,
         role: user.role
@@ -63,7 +62,7 @@ export function authenticate(options: AuthMiddlewareOptions = {}) {
 
       next()
     } catch (error: any) {
-      logger.error('Authentication failed', error, {
+      console.error('Authentication failed', error, {
         token: req.headers.authorization ? '[PRESENT]' : '[MISSING]',
         path: req.path,
         method: req.method
