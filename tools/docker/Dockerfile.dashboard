@@ -27,10 +27,6 @@ COPY packages/prettier-config/ ./packages/prettier-config/
 RUN cd packages/config && yarn install && yarn build
 RUN cd packages/types && yarn install && yarn build
 
-# Copiar packages buildados
-COPY packages/config/dist ./packages/config/dist
-COPY packages/types/dist ./packages/types/dist
-
 # Build do dashboard
 RUN cd apps/dashboard && yarn install && yarn build
 

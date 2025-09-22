@@ -38,11 +38,6 @@ RUN cd packages/auth && yarn install && yarn build
 RUN cd packages/config && yarn install && yarn build
 RUN cd packages/types && yarn install && yarn build
 
-# Copiar packages buildados
-COPY packages/auth/dist ./packages/auth/dist
-COPY packages/config/dist ./packages/config/dist
-COPY packages/types/dist ./packages/types/dist
-
 # Build da API
 RUN cd apps/api && yarn install && yarn build
 

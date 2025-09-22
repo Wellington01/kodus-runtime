@@ -17,7 +17,7 @@ services:
       - CORS_ORIGIN=http://localhost:5173
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-dev-access-secret}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev-refresh-secret}
-      - DATABASE_URL=./data
+      - DATABASE_URL=/app/data
     volumes:
       - ../..:/app
       - /app/node_modules
@@ -26,7 +26,7 @@ services:
     restart: unless-stopped
     command: ["sh", "-c", "cd apps/api && /usr/local/bin/tsx watch src/index.ts"]
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3201/api/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:3201/health"]
       interval: 30s
       timeout: 10s
       retries: 3

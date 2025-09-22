@@ -15,14 +15,14 @@ services:
       - CORS_ORIGIN=http://localhost:80
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-dev-access-secret}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev-refresh-secret}
-      - DATABASE_URL=./data
+      - DATABASE_URL=/app/data
     volumes:
       - ./data:/app/data
       - ./config.json:/app/config.json
     restart: unless-stopped
     command: ["node", "apps/api/dist/server.js"]
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3201/api/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:3201/health"]
       interval: 30s
       timeout: 10s
       retries: 3
