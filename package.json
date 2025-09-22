@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "High-performance event processing runtime with durable persistence",
-  "packageManager": "pnpm@8.15.0",
+  "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "turbo build",
+    "build": "cd packages/auth && yarn build && cd ../config && yarn build && cd ../types && yarn build && cd ../../apps/api && yarn build && cd ../dashboard && yarn build",
     "dev": "turbo dev",
     "test": "turbo test",
     "lint": "turbo lint",
@@ -14,14 +14,14 @@
     "format:check": "turbo format:check",
     "type-check": "turbo type-check",
     "clean": "turbo clean && rm -rf node_modules target",
-    "install:all": "pnpm install",
+    "install:all": "yarn install",
     "build:services": "cargo build --release",
-    "build:all": "pnpm run build:services && turbo build",
-    "dev:api": "pnpm --filter @kodus/api dev",
-    "dev:dashboard": "pnpm --filter @kodus/dashboard dev",
-    "dev:all": "concurrently \"pnpm dev:api\" \"pnpm dev:dashboard\"",
-    "check": "pnpm run lint && pnpm run format:check && pnpm run type-check",
-    "fix": "pnpm run lint:fix && pnpm run format"
+    "build:all": "yarn run build:services && yarn run build",
+    "dev:api": "cd apps/api && yarn dev",
+    "dev:dashboard": "cd apps/dashboard && yarn dev",
+    "dev:all": "concurrently \"yarn dev:api\" \"yarn dev:dashboard\"",
+    "check": "yarn run lint && yarn run format:check && yarn run type-check",
+    "fix": "yarn run lint:fix && yarn run format"
   },
   "devDependencies": {
     "@types/node": "^24.5.2",
@@ -31,7 +31,6 @@
     "typescript": "^5.9.2"
   },
   "engines": {
-    "node": ">=18.0.0",
-    "pnpm": ">=8.0.0"
+    "node": ">=18.0.0"
   }
 }

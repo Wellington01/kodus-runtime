@@ -41,4 +41,4 @@ rm -f *.profraw
 
 echo "✅ Limpeza concluída!"
 echo ""
-echo "💡 Dica: Execute 'cargo build' para reconstruir o projeto" 
+echo "💡 Dica: Execute 'cargo build' para reconstruir o projeto"

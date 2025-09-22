@@ -146,13 +146,13 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 
 ```bash
 # API apenas
-pnpm run dev:api        # http://localhost:3000
+yarn dev:api        # http://localhost:3000
 
 # Dashboard apenas
-pnpm run dev:dashboard  # http://localhost:5173
+yarn dev:dashboard  # http://localhost:5173
 
 # Tudo junto
-pnpm run dev:all        # Ambos simultaneamente
+yarn dev:all        # Ambos simultaneamente
 ```
 
 ### **Verificar Instalação**
@@ -177,19 +177,19 @@ curl -X POST http://localhost:3000/api/events \
 
 ```bash
 # Desenvolvimento
-pnpm run check          # Lint + format + type-check
-pnpm run fix           # Correção automática
-pnpm run build:all     # Build completo
-pnpm run clean         # Limpeza completa
+yarn check          # Lint + format + type-check
+yarn fix           # Correção automática
+yarn build:all     # Build completo
+yarn clean         # Limpeza completa
 
 # Quality assurance
-pnpm run type-check    # Verificar tipos
-pnpm run lint         # Verificar código
-pnpm run format       # Formatar código
+yarn type-check    # Verificar tipos
+yarn lint         # Verificar código
+yarn format       # Formatar código
 
 # Testing (futuro)
-pnpm run test         # Executar testes
-pnpm run test:watch   # Testes em modo watch
+yarn test         # Executar testes
+yarn test:watch   # Testes em modo watch
 ```
 
 Acesse:
