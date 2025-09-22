@@ -21,7 +21,14 @@
     "dev:dashboard": "cd apps/dashboard && yarn dev",
     "dev:all": "concurrently \"yarn dev:api\" \"yarn dev:dashboard\"",
     "check": "yarn run lint && yarn run format:check && yarn run type-check",
-    "fix": "yarn run lint:fix && yarn run format"
+    "fix": "yarn run lint:fix && yarn run format",
+    "docker:build": "docker-compose -f tools/docker/docker-compose.yml build",
+    "docker:up": "./tools/docker/docker-up.sh",
+    "docker:down": "./tools/docker/docker-down.sh",
+    "docker:dev": "./tools/docker/docker-dev.sh",
+    "docker:logs": "docker-compose -f tools/docker/docker-compose.yml logs -f",
+    "docker:status": "docker-compose -f tools/docker/docker-compose.yml ps",
+    "docker:clean": "docker-compose -f tools/docker/docker-compose.yml down -v --remove-orphans && docker system prune -f"
   },
   "devDependencies": {
     "@types/node": "^24.5.2",
@@ -31,6 +38,6 @@
     "typescript": "^5.9.2"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   }
 }

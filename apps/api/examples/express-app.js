@@ -2,7 +2,7 @@ const express = require('express');
 const { KodusRuntime } = require('../crates/ts-addon');
 
 const app = express();
-const port = 3000;
+const port = 3201;
 
 // Middleware
 app.use(express.json());
@@ -14,7 +14,7 @@ const runtime = new KodusRuntime('./data');
 app.post('/events', async (req, res) => {
     try {
         const { payload, source, priority = 1, userId, correlationId, tags = [] } = req.body;
-        
+
         const eventId = await runtime.persistEventWithMetadata(
             Buffer.from(JSON.stringify(payload)),
             source,
@@ -23,7 +23,7 @@ app.post('/events', async (req, res) => {
             correlationId,
             tags
         );
-        
+
         res.json({
             success: true,
             eventId,
@@ -41,7 +41,7 @@ app.get('/events/:source', async (req, res) => {
     try {
         const { source } = req.params;
         const events = await runtime.findEventsBySource(source);
-        
+
         res.json({
             success: true,
             events: events.map(event => ({
@@ -67,7 +67,7 @@ app.get('/events/:source', async (req, res) => {
 app.get('/stats', async (req, res) => {
     try {
         const stats = await runtime.getStats();
-        
+
         res.json({
             success: true,
             stats: {
@@ -86,9 +86,9 @@ app.get('/stats', async (req, res) => {
 app.post('/workflows', async (req, res) => {
     try {
         const { name, description } = req.body;
-        
+
         const workflowId = await runtime.createWorkflow(name, description);
-        
+
         res.json({
             success: true,
             workflowId,
@@ -106,9 +106,9 @@ app.post('/workflows/:workflowId/execute', async (req, res) => {
     try {
         const { workflowId } = req.params;
         const eventData = req.body;
-        
+
         const processedEvent = await runtime.executeWorkflow(workflowId, eventData);
-        
+
         res.json({
             success: true,
             processedEvent: {
@@ -150,4 +150,4 @@ app.listen(port, () => {
     console.log(`🔄 Workflows: http://localhost:${port}/workflows`);
 });
 
-module.exports = app; 
+module.exports = app;

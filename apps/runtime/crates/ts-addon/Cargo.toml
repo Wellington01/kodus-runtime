@@ -1,9 +1,8 @@
 [package]
 name    = "kodus-addon"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
 publish = false
-build = "build.rs"
 
 [lib]
 crate-type = ["cdylib", "rlib"]        # necessário para gerar o .node e compilar em testes

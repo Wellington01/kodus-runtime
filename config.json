@@ -1,0 +1,53 @@
+{
+  "runtime": {
+    "executor_type": "Tokio",
+    "max_concurrent_tasks": 1000,
+    "shutdown_timeout_secs": 30,
+    "health_check_interval_secs": 5
+  },
+  "store": {
+    "data_dir": "data",
+    "batch_size": 1000,
+    "compression_enabled": false,
+    "cache_enabled": true,
+    "max_cache_size": 10000,
+    "cleanup_old_snapshots": true,
+    "max_snapshots_to_keep": 10
+  },
+  "queue": {
+    "capacity": 10000,
+    "priority_enabled": true,
+    "dead_letter_queue_enabled": true,
+    "retry_policy": {
+      "max_retries": 3,
+      "initial_delay_ms": 1000,
+      "max_delay_ms": 30000,
+      "backoff_multiplier": 2.0
+    }
+  },
+  "telemetry": {
+    "enabled": false,
+    "endpoint": "http://localhost:4318",
+    "service_name": "kodus-runtime",
+    "service_version": "0.1.0",
+    "metrics_enabled": true,
+    "tracing_enabled": true
+  },
+  "adapters": {
+    "kafka": {
+      "adapter_type": "kafka",
+      "connection_string": "localhost:9092",
+      "credentials": null,
+      "options": {
+        "group_id": "kodus-runtime",
+        "auto_offset_reset": "earliest"
+      }
+    },
+    "nats": {
+      "adapter_type": "nats",
+      "connection_string": "nats://localhost:4222",
+      "credentials": null,
+      "options": {}
+    }
+  }
+} 

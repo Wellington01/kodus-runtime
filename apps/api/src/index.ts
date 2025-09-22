@@ -32,9 +32,7 @@ app.onError(({ code, error, set }) => {
 // Start server
 const PORT = process.env.PORT || 3000
 
-app.listen(PORT, () => {
-  console.log(`🚀 Kodus Runtime API running on port ${PORT}`)
-  console.log(`📊 Health check: http://localhost:${PORT}/health`)
-})
+// For production Docker, we don't use listen() directly
+// The app will be used as a server instance
 
-export type App = typeof app
+export default app

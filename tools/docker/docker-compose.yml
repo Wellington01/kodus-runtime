@@ -1,0 +1,72 @@
+services:
+  # ===========================================
+  # API Node.js
+  # ===========================================
+  api:
+    build:
+      context: ../..
+      dockerfile: tools/docker/Dockerfile.api
+    container_name: kodus-api
+    ports:
+      - "3201:3201"
+    environment:
+      - NODE_ENV=production
+      - PORT=3201
+      - CORS_ORIGIN=http://localhost:80
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-dev-access-secret}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev-refresh-secret}
+      - DATABASE_URL=./data
+    volumes:
+      - ./data:/app/data
+      - ./config.json:/app/config.json
+    restart: unless-stopped
+    command: ["node", "apps/api/dist/server.js"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3201/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+  # ===========================================
+  # Dashboard React
+  # ===========================================
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: tools/docker/Dockerfile.dashboard
+    container_name: kodus-dashboard
+    ports:
+      - "80:80"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ===========================================
+  # Database (opcional - Sled embutido na API)
+  # ===========================================
+  database:
+    image: alpine:latest
+    container_name: kodus-database
+    command: ["sh", "-c", "echo 'Database uses Sled embedded in API' && sleep infinity"]
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "echo", "Database service is placeholder"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  data:
+    driver: local
+
+networks:
+  default:
+    driver: bridge

@@ -35,14 +35,14 @@ Um sistema completo de processamento de eventos com persistência durável, dese
 
 #### **1. Login**
 ```bash
-curl -X POST http://localhost:3000/api/auth/login \
+curl -X POST http://localhost:3201/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "admin@kodus.dev", "password": "admin123"}'
 ```
 
 #### **2. Usar Token**
 ```bash
-curl -X POST http://localhost:3000/api/events \
+curl -X POST http://localhost:3201/api/events \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"payload": {"test": "data"}, "source": "demo"}'
@@ -50,7 +50,7 @@ curl -X POST http://localhost:3000/api/events \
 
 #### **3. Refresh Token**
 ```bash
-curl -X POST http://localhost:3000/api/auth/refresh \
+curl -X POST http://localhost:3201/api/auth/refresh \
   -H "Content-Type: application/json" \
   -d '{"refreshToken": "YOUR_REFRESH_TOKEN"}'
 ```
@@ -99,9 +99,46 @@ kodus-runtime/
 ## 🛠️ Instalação e Setup
 
 ### **Pré-requisitos**
-- **Node.js 18+**: [Download aqui](https://nodejs.org/)
+- **Node.js 22+**: [Download aqui](https://nodejs.org/)
 - **Rust 1.70+**: [Instalação](https://rustup.rs/)
-- **pnpm**: `npm install -g pnpm`
+- **Docker**: [Download aqui](https://docker.com/)
+- **Docker Compose**: [Download aqui](https://docs.docker.com/compose/install/)
+
+## 🐳 **Método Fácil: Docker (Recomendado)**
+
+### **Executar com Docker Compose**
+
+```bash
+# 1. Clone o repositório
+git clone <repository-url>
+cd kodus-runtime
+
+# 2. Iniciar tudo com um comando (MÉTODO MAIS FÁCIL)
+npm run docker:up
+
+# Ou para desenvolvimento (hot-reload)
+npm run docker:dev
+```
+
+**URLs de acesso:**
+- **Dashboard**: http://localhost
+- **API**: http://localhost:3201
+- **API Health**: http://localhost:3201/api/health
+
+**Parar:**
+```bash
+npm run docker:down
+```
+
+### **Serviços Docker:**
+- ✅ **API Node.js** (porta 3201)
+- ✅ **Dashboard React** (porta 80)
+- ✅ **Runtime Rust** (container)
+- ✅ **Volumes persistentes** (dados)
+
+---
+
+## 🛠️ **Método Manual: Desenvolvimento Local**
 
 ### **Instalação Passo-a-Passo**
 
@@ -115,13 +152,13 @@ cp config/environment.example .env
 # Edite .env com suas configurações
 
 # 3. Instalar dependências Node.js
-pnpm install
+yarn install
 
 # 4. Build do runtime Rust
 cargo build --release
 
 # 5. Executar tudo em desenvolvimento
-pnpm run dev:all
+yarn run dev:all
 ```
 
 ### **Configuração de Ambiente**
@@ -146,7 +183,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 
 ```bash
 # API apenas
-yarn dev:api        # http://localhost:3000
+yarn dev:api        # http://localhost:3201
 
 # Dashboard apenas
 yarn dev:dashboard  # http://localhost:5173
@@ -159,43 +196,78 @@ yarn dev:all        # Ambos simultaneamente
 
 ```bash
 # 1. Verificar se a API está rodando
-curl http://localhost:3000/api/health
+curl http://localhost:3201/api/health
 
 # 2. Fazer login
-curl -X POST http://localhost:3000/api/auth/login \
+curl -X POST http://localhost:3201/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "admin@kodus.dev", "password": "admin123"}'
 
 # 3. Criar um evento (com token)
-curl -X POST http://localhost:3000/api/events \
+curl -X POST http://localhost:3201/api/events \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"payload": {"test": "ok"}, "source": "setup-test"}'
 ```
 
-### **Comandos Úteis**
+### **Comandos Docker (Scripts NPM)**
+
+```bash
+# Produção
+npm run docker:up     # Subir tudo
+npm run docker:down   # Parar tudo
+npm run docker:build  # Build das imagens
+
+# Desenvolvimento (hot-reload)
+npm run docker:dev    # Subir em modo dev
+
+# Monitoramento
+npm run docker:logs   # Ver logs em tempo real
+npm run docker:status # Status dos containers
+
+# Limpeza
+npm run docker:clean  # Limpar tudo (containers, volumes, imagens)
+```
+
+### **Comandos Docker (Direto)**
+
+```bash
+# Produção
+./tools/docker/docker-up.sh     # Subir tudo
+./tools/docker/docker-down.sh   # Parar tudo
+
+# Desenvolvimento (hot-reload)
+./tools/docker/docker-dev.sh    # Subir em modo dev
+
+# Logs
+docker-compose -f tools/docker/docker-compose.yml logs -f
+
+# Status
+docker-compose -f tools/docker/docker-compose.yml ps
+```
+
+### **Comandos Locais**
 
 ```bash
 # Desenvolvimento
-yarn check          # Lint + format + type-check
-yarn fix           # Correção automática
-yarn build:all     # Build completo
-yarn clean         # Limpeza completa
+yarn dev:api        # API apenas
+yarn dev:dashboard  # Dashboard apenas
+yarn dev:all        # Ambos
+
+# Build
+yarn build          # Node.js apenas
+yarn build:all      # Node.js + Rust
 
 # Quality assurance
-yarn type-check    # Verificar tipos
-yarn lint         # Verificar código
-yarn format       # Formatar código
-
-# Testing (futuro)
-yarn test         # Executar testes
-yarn test:watch   # Testes em modo watch
+yarn check          # Lint + format + type-check
+yarn fix           # Correção automática
+yarn clean         # Limpeza completa
 ```
 
 Acesse:
-- **API**: http://localhost:3000
+- **API**: http://localhost:3201
 - **Dashboard**: http://localhost:5173
-- **API Docs**: http://localhost:3000/
+- **API Docs**: http://localhost:3201/
 
 ## 📁 Organização de Dados
 

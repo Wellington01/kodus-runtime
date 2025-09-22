@@ -1,0 +1,86 @@
+# ===========================================
+# Kodus Runtime API - Dockerfile
+# ===========================================
+
+FROM node:22.14.0-slim AS base
+RUN corepack enable && corepack prepare yarn@stable --activate
+
+# Instalar dependências do sistema para compilação nativa
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copiar arquivos de dependências
+COPY package.json yarn.lock ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/auth/package.json ./packages/auth/
+COPY packages/config/package.json ./packages/config/
+COPY packages/types/package.json ./packages/types/
+
+# Instalar dependências
+RUN yarn install --frozen-lockfile
+
+# Copiar código fonte
+COPY apps/api/ ./apps/api/
+COPY packages/auth/ ./packages/auth/
+COPY packages/config/ ./packages/config/
+COPY packages/types/ ./packages/types/
+COPY packages/eslint-config/ ./packages/eslint-config/
+COPY packages/prettier-config/ ./packages/prettier-config/
+
+# Build dos packages compartilhados
+RUN cd packages/auth && yarn install && yarn build
+RUN cd packages/config && yarn install && yarn build
+RUN cd packages/types && yarn install && yarn build
+
+# Copiar packages buildados
+COPY packages/auth/dist ./packages/auth/dist
+COPY packages/config/dist ./packages/config/dist
+COPY packages/types/dist ./packages/types/dist
+
+# Build da API
+RUN cd apps/api && yarn install && yarn build
+
+# ===========================================
+# Production Stage
+# ===========================================
+FROM node:22.14.0-slim AS production
+
+# Instalar dependências de runtime apenas
+RUN apt-get update && apt-get install -y --no-install-recommends dumb-init && rm -rf /var/lib/apt/lists/*
+
+# Usuário não-root
+RUN groupadd -r -g 1001 nodejs
+RUN useradd -r -g nodejs -u 1001 kodus
+
+WORKDIR /app
+
+# Copiar arquivos de produção
+COPY --from=base /app/apps/api/dist ./apps/api/dist
+COPY --from=base /app/apps/api/package.json ./apps/api/
+COPY --from=base /app/packages/auth/dist ./packages/auth/dist
+COPY --from=base /app/packages/config/dist ./packages/config/dist
+COPY --from=base /app/packages/types/dist ./packages/types/dist
+
+# Instalar apenas dependências de produção da API
+WORKDIR /app/apps/api
+RUN yarn install --production --frozen-lockfile && yarn cache clean
+
+# Voltar para o diretório raiz
+WORKDIR /app
+
+# Configurar permissões
+RUN chown -R kodus:nodejs /app
+USER kodus
+
+# Expor porta
+EXPOSE 3201
+
+# Usar dumb-init para gerenciar sinais
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "apps/api/dist/index.js"]

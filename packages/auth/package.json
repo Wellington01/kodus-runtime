@@ -5,9 +5,9 @@
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "type-check": "tsc --noEmit"
+    "build": "tsc -p .",
+    "dev": "tsc -p . --watch",
+    "type-check": "tsc -p . --noEmit"
   },
   "exports": {
     "./jwt": "./dist/jwt.js",

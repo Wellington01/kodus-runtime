@@ -1,0 +1,64 @@
+# ===========================================
+# Kodus Runtime API - Dockerfile (Dev)
+# ===========================================
+
+FROM node:22.14.0-slim
+
+# Instalar dependências do sistema para compilação nativa
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instalar yarn
+RUN corepack enable && corepack prepare yarn@stable --activate
+
+# Usuário não-root
+RUN groupadd -r -g 1001 nodejs
+RUN useradd -r -g nodejs -u 1001 kodus
+
+WORKDIR /app
+
+# Copiar arquivos de dependências
+COPY package.json yarn.lock ./
+COPY tsconfig.json ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/auth/package.json ./packages/auth/
+COPY packages/auth/tsconfig.json ./packages/auth/
+COPY packages/config/package.json ./packages/config/
+COPY packages/config/tsconfig.json ./packages/config/
+COPY packages/types/package.json ./packages/types/
+COPY packages/types/tsconfig.json ./packages/types/
+COPY packages/eslint-config/ ./packages/eslint-config/
+COPY packages/prettier-config/ ./packages/prettier-config/
+
+# Instalar dependências
+RUN yarn install --frozen-lockfile
+
+# Copiar código fonte
+COPY apps/api/ ./apps/api/
+COPY packages/auth/ ./packages/auth/
+COPY packages/config/ ./packages/config/
+COPY packages/types/ ./packages/types/
+COPY packages/eslint-config/ ./packages/eslint-config/
+COPY packages/prettier-config/ ./packages/prettier-config/
+
+# Build dos packages compartilhados
+RUN cd packages/auth && yarn install && yarn build
+RUN cd packages/config && yarn install && yarn build
+RUN cd packages/types && yarn install && yarn build
+
+# Configurar permissões
+RUN chown -R kodus:nodejs /app
+
+# Usuário não-root
+USER kodus
+
+# Expor porta
+EXPOSE 3201
+
+# Comando padrão (sobrescrevido no docker-compose)
+CMD ["sleep", "infinity"]
