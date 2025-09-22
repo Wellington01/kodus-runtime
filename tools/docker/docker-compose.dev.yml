@@ -24,7 +24,7 @@ services:
       - ./data:/app/data
       - ./config.json:/app/config.json
     restart: unless-stopped
-    command: ["sh", "-c", "cd apps/api && npx tsx watch src/index.ts"]
+    command: ["sh", "-c", "cd apps/api && /usr/local/bin/tsx watch src/index.ts"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3201/api/health"]
       interval: 30s
