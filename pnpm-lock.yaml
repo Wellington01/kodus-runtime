@@ -39,8 +39,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       elysia:
-        specifier: ^1.3.21
-        version: 1.4.5(exact-mirror@0.2.2)(file-type@21.0.0)(typescript@5.9.2)
+        specifier: ^1.4.7
+        version: 1.4.7(exact-mirror@0.2.2)(file-type@21.0.0)(typescript@5.9.2)
     devDependencies:
       '@kodus/eslint-config':
         specifier: workspace:*
@@ -1748,32 +1748,14 @@ packages:
     resolution: {integrity: sha512-uwwdN0TUHs8u6iRgN8vKeWZMRll4gBkz+QMqdS7DDe49uiK68/UX92lFb61oiFPrpYZNeZIqa4bA7O6Aiasnzg==}
     dev: true
 
-  /elysia@1.4.3-beta.0(exact-mirror@0.2.2)(file-type@21.0.0)(typescript@5.9.2):
-    resolution: {integrity: sha512-UzanGZSqoKKcKgg+I4YB+ZOGeJNA7mlA8JPj7klYi0LDVcj/vtXKGRmsp4jEzZO+LjSpFuYTZcwHi4rCnvJj1w==}
+  /elysia@1.4.7(exact-mirror@0.2.2)(file-type@21.0.0)(typescript@5.9.2):
+    resolution: {integrity: sha512-6dZjPO5wBBilZPzqZpuMq/bMiHn7jQ94sweiPTTR9MsofliZJcwcRB0XHAr7AvKblOlU72P+Cu8z6JNhZK8u/A==}
     peerDependencies:
       exact-mirror: '>= 0.0.9'
       file-type: '>= 20.0.0'
       typescript: '>= 5.0.0'
     dependencies:
       cookie: 1.0.2
-      exact-mirror: 0.2.2(@sinclair/typebox@0.34.41)
-      fast-decode-uri-component: 1.0.1
-      file-type: 21.0.0
-      typescript: 5.9.2
-    optionalDependencies:
-      '@sinclair/typebox': 0.34.41
-      openapi-types: 12.1.3
-    dev: false
-
-  /elysia@1.4.5(exact-mirror@0.2.2)(file-type@21.0.0)(typescript@5.9.2):
-    resolution: {integrity: sha512-slSMNyAuh6lFEjEwSkSkpzbUOLCtx6hOw4AYhpGOHqczu27eqxHbNtRtIPQuXDq6sqJ1ezXgw3gUjoasZozWRg==}
-    peerDependencies:
-      exact-mirror: '>= 0.0.9'
-      file-type: '>= 20.0.0'
-      typescript: '>= 5.0.0'
-    dependencies:
-      cookie: 1.0.2
-      elysia: 1.4.3-beta.0(exact-mirror@0.2.2)(file-type@21.0.0)(typescript@5.9.2)
       exact-mirror: 0.2.2(@sinclair/typebox@0.34.41)
       fast-decode-uri-component: 1.0.1
       file-type: 21.0.0

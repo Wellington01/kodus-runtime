@@ -13,7 +13,7 @@
     "format": "prettier --write src/**/*.{ts,js,json}"
   },
   "dependencies": {
-    "elysia": "^1.3.21",
+    "elysia": "^1.4.7",
     "@kodus/types": "workspace:*",
     "@kodus/config": "workspace:*",
     "@kodus/auth": "workspace:*",
