@@ -24,7 +24,7 @@
     "tsx": "^4.20.5",
     "tsup": "^8.5.0",
     "typescript": "^5.9.2",
-    "eslint": "^9.34.0",
+    "eslint": "^9.36.0",
     "@kodus/eslint-config": "workspace:*",
     "prettier": "^3.6.2",
     "@kodus/prettier-config": "workspace:*"
