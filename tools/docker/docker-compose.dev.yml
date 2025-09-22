@@ -24,7 +24,7 @@ services:
       - ./data:/app/data
       - ./config.json:/app/config.json
     restart: unless-stopped
-    command: ["sh", "-c", "cd apps/api && yarn dev"]
+    command: ["sh", "-c", "cd apps/api && npm run dev"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3201/api/health"]
       interval: 30s
@@ -49,7 +49,7 @@ services:
       - ../..:/app
       - /app/node_modules
     restart: unless-stopped
-    command: ["sh", "-c", "cd apps/dashboard && yarn dev"]
+    command: ["sh", "-c", "cd apps/dashboard && npm run dev"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5173/"]
       interval: 30s

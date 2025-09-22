@@ -43,14 +43,8 @@ COPY packages/prettier-config/ ./packages/prettier-config/
 RUN cd packages/config && yarn install && yarn build
 RUN cd packages/types && yarn install && yarn build
 
-# Configurar permissões
-RUN chown -R kodus:nodejs /app
-
-# Usuário não-root
-USER kodus
-
-# Expor porta
-EXPOSE 5173
-
 # Comando padrão (sobrescrevido no docker-compose)
 CMD ["sleep", "infinity"]
+
+# Remover usuário kodus para executar como root
+USER root
