@@ -17,7 +17,7 @@
     "@kodus/types": "workspace:*",
     "@kodus/config": "workspace:*",
     "@kodus/auth": "workspace:*",
-    "bcrypt": "^5.1.1"
+    "bcrypt": "^6.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
