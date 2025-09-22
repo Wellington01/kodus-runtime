@@ -1,37 +1,37 @@
 {
-    "name": "kodus-runtime",
-    "version": "0.1.0",
-    "private": true,
-    "description": "High-performance event processing runtime with durable persistence",
-    "packageManager": "pnpm@8.15.0",
-    "scripts": {
-        "build": "turbo build",
-        "dev": "turbo dev",
-        "test": "turbo test",
-        "lint": "turbo lint",
-        "lint:fix": "turbo lint:fix",
-        "format": "turbo format",
-        "format:check": "turbo format:check",
-        "type-check": "turbo type-check",
-        "clean": "turbo clean && rm -rf node_modules target",
-        "install:all": "pnpm install",
-        "build:services": "cargo build --release",
-        "build:all": "pnpm run build:services && turbo build",
-        "dev:api": "pnpm --filter @kodus/api dev",
-        "dev:dashboard": "pnpm --filter @kodus/dashboard dev",
-        "dev:all": "concurrently \"pnpm dev:api\" \"pnpm dev:dashboard\"",
-        "check": "pnpm run lint && pnpm run format:check && pnpm run type-check",
-        "fix": "pnpm run lint:fix && pnpm run format"
-    },
-    "devDependencies": {
-        "@types/node": "^24.3.0",
-        "concurrently": "^9.2.1",
-        "husky": "^9.1.7",
-        "turbo": "^2.5.6",
-        "typescript": "^5.9.2"
-    },
-    "engines": {
-        "node": ">=18.0.0",
-        "pnpm": ">=8.0.0"
-    }
+  "name": "kodus-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "High-performance event processing runtime with durable persistence",
+  "packageManager": "pnpm@8.15.0",
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "test": "turbo test",
+    "lint": "turbo lint",
+    "lint:fix": "turbo lint:fix",
+    "format": "turbo format",
+    "format:check": "turbo format:check",
+    "type-check": "turbo type-check",
+    "clean": "turbo clean && rm -rf node_modules target",
+    "install:all": "pnpm install",
+    "build:services": "cargo build --release",
+    "build:all": "pnpm run build:services && turbo build",
+    "dev:api": "pnpm --filter @kodus/api dev",
+    "dev:dashboard": "pnpm --filter @kodus/dashboard dev",
+    "dev:all": "concurrently \"pnpm dev:api\" \"pnpm dev:dashboard\"",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run type-check",
+    "fix": "pnpm run lint:fix && pnpm run format"
+  },
+  "devDependencies": {
+    "@types/node": "^24.5.2",
+    "concurrently": "^9.2.1",
+    "husky": "^9.1.7",
+    "turbo": "^2.5.6",
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
 }
