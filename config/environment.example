@@ -5,9 +5,9 @@
 # -----------------------------------
 # SERVER CONFIGURATION
 # -----------------------------------
-PORT=3000
+PORT=3201
 NODE_ENV=development
-CORS_ORIGIN=http://localhost:5173,http://localhost:3000
+CORS_ORIGIN=http://localhost:5173,http://localhost:3201
 
 # -----------------------------------
 # JWT AUTHENTICATION

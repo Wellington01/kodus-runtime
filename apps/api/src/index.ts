@@ -30,11 +30,12 @@ app.onError(({ code, error, set }) => {
 })
 
 // Start server
-const PORT = process.env.PORT || 3000
+const PORT = process.env.PORT || 3201
 
 app.listen(PORT, () => {
   console.log(`🚀 Kodus Runtime API running on port ${PORT}`)
   console.log(`📊 Health check: http://localhost:${PORT}/health`)
 })
 
+export default app
 export type App = typeof app

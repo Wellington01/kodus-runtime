@@ -2,7 +2,7 @@
 [package]
 name    = "kodus-core"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
 publish = false
 
 [features]
@@ -40,6 +40,3 @@ async-trait        = { workspace = true }
 tempfile = "3"
 criterion = { version = "0.7", features = ["html_reports"] }
 
-[[bench]]
-name = "queue_throughput"
-harness = false

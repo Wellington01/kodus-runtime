@@ -127,7 +127,7 @@ console.log(`Total de eventos: ${stats.totalEvents}`);
 
 ### Persistir Evento
 ```bash
-curl -X POST http://localhost:3000/events \
+curl -X POST http://localhost:3201/events \
   -H "Content-Type: application/json" \
   -d '{
     "payload": {"amount": 100.50, "currency": "USD"},
@@ -141,12 +141,12 @@ curl -X POST http://localhost:3000/events \
 
 ### Buscar Eventos
 ```bash
-curl http://localhost:3000/events/payment-service
+curl http://localhost:3201/events/payment-service
 ```
 
 ### Estatísticas
 ```bash
-curl http://localhost:3000/stats
+curl http://localhost:3201/stats
 ```
 
 ### Criar Workflow

@@ -1,6 +1,6 @@
 const axios = require('axios')
 
-const API_BASE = 'http://localhost:3000/api'
+const API_BASE = 'http://localhost:3201/api'
 
 // Exemplo completo de uso da API com autenticação
 async function demoAuthenticatedAPI() {

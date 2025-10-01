@@ -1,0 +1,25 @@
+# ===========================================
+# Kodus Runtime Rust Addon - Dockerfile
+# ===========================================
+# Este container não é necessário para produção
+# O ts-addon é usado diretamente pela API Node.js
+
+FROM rust:1.80-slim
+
+# Instalar dependências do sistema
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copiar apenas o ts-addon (usado pela API)
+COPY apps/runtime/crates/ts-addon/ ./apps/runtime/crates/ts-addon/
+
+# Build apenas o ts-addon
+RUN cd apps/runtime/crates/ts-addon && cargo build --release
+
+# O arquivo .node será copiado pela API Node.js
+# Este container serve apenas para build do addon nativo

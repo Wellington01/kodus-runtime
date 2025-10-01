@@ -1,0 +1,24 @@
+# ===========================================
+# Kodus Runtime Rust - Dockerfile (Dev)
+# ===========================================
+
+FROM rust:1.70-slim
+
+# Instalar dependências do sistema
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instalar rustfmt e clippy
+RUN rustup component add rustfmt clippy
+
+# Instalar cargo-watch para desenvolvimento
+RUN cargo install cargo-watch
+
+WORKDIR /app
+
+# Comando de desenvolvimento
+CMD ["cargo", "watch", "-x", "build"]
