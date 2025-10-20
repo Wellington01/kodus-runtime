@@ -28,7 +28,7 @@ tracing-subscriber   = { version = "0.3.19", features = ["env-filter", "fmt"] }
 opentelemetry        = "0.30"
 opentelemetry_sdk    = { version = "0.30", features = ["rt-tokio", "metrics"] }
 opentelemetry-otlp   = { version = "0.30", features = ["grpc-tonic", "metrics", "trace"] }
-tracing-opentelemetry = "0.27"
+tracing-opentelemetry = "0.32"
 meter_provider       = "0.30"
 opentelemetry-api    = "0.30"
 serde                = { version = "1.0.203", features = ["derive"] }
