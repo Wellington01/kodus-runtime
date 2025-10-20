@@ -31,7 +31,7 @@ opentelemetry-otlp   = { version = "0.30", features = ["grpc-tonic", "metrics", 
 tracing-opentelemetry = "0.27"
 meter_provider       = "0.30"
 opentelemetry-api    = "0.30"
-serde                = { version = "1.0.203", features = ["derive"] }
+serde                = { version = "1.0.228", features = ["derive"] }
 uuid                 = { version = "1.18", features = ["v4", "serde"] }
 thiserror            = "1.0"
 chrono               = { version = "0.4", features = ["serde"] }
