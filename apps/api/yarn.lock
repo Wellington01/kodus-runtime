@@ -2,12 +2,13 @@
 # yarn lockfile v1
 
 
-"@elysiajs/node@^1.4.0":
-  version "1.4.0"
-  resolved "https://registry.yarnpkg.com/@elysiajs/node/-/node-1.4.0.tgz#e1410343b257ace90b3116efad96fdfcdd5c6d6f"
-  integrity sha512-RT1C1nu09jemiT+8902vcaGt8Gkm5rl2lnwYTJIcUQvP8pm1YQgmNm9MAbqlmcL0TA2sYpcqnX83/+QNIqxfyQ==
+"@elysiajs/node@^1.4.2":
+  version "1.4.2"
+  resolved "https://registry.yarnpkg.com/@elysiajs/node/-/node-1.4.2.tgz#68999a8d1c431099e963b39ca5938ef64b0067a3"
+  integrity sha512-zqeBAV4/faCcmIEjCp3g6jRwsbaWsd5HqmlEf3CirD9HkTWQNo4T+GN/qGZi7zgd84D3Kzxsny7ZTMXEfrDSXQ==
   dependencies:
-    "@hono/node-server" "^1.19.2"
+    crossws "^0.4.1"
+    srvx "^0.9.4"
 
 "@esbuild/aix-ppc64@0.25.10":
   version "0.25.10"
@@ -204,11 +205,6 @@
   dependencies:
     "@eslint/core" "^0.15.2"
     levn "^0.4.1"
-
-"@hono/node-server@^1.19.2":
-  version "1.19.4"
-  resolved "https://registry.yarnpkg.com/@hono/node-server/-/node-server-1.19.4.tgz#2721cda094f7c080ee985494ac3e074f16c503eb"
-  integrity sha512-AWKQZ/YkHUBSHeL/5Ld8FWgUs6wFf4TxGYxqp9wLZxRdFuHBpXmgOq+CuDoL4vllkZLzovCf5HBJnypiy3EtHA==
 
 "@humanfs/core@^0.19.1":
   version "0.19.1"
@@ -582,6 +578,11 @@ cross-spawn@^7.0.6:
     path-key "^3.1.0"
     shebang-command "^2.0.0"
     which "^2.0.1"
+
+crossws@^0.4.1:
+  version "0.4.1"
+  resolved "https://registry.yarnpkg.com/crossws/-/crossws-0.4.1.tgz#299f5346cc8a0507fe7eb854e6029c4a1a0e82f6"
+  integrity sha512-E7WKBcHVhAVrY6JYD5kteNqVq1GSZxqGrdSiwXR9at+XHi43HJoCQKXcCczR5LBnBquFZPsB3o7HklulKoBU5w==
 
 debug@^4.3.1, debug@^4.3.2, debug@^4.4.0:
   version "4.4.3"
@@ -1336,6 +1337,11 @@ source-map@0.8.0-beta.0:
   integrity sha512-2ymg6oRBpebeZi9UUNsgQ89bhx01TcTkmNTGnNO88imTmbSgy4nfujrgVEFKWpMTEGA11EDkTt7mqObTPdigIA==
   dependencies:
     whatwg-url "^7.0.0"
+
+srvx@^0.9.4:
+  version "0.9.5"
+  resolved "https://registry.yarnpkg.com/srvx/-/srvx-0.9.5.tgz#43e4a4822b5f7f940dda7e5bc53c5171efd809d5"
+  integrity sha512-nQsA2c8q3XwbSn6kTxVQjz0zS096rV+Be2pzJwrYEAdtnYszLw4MTy8JWJjz1XEGBZwP0qW51SUIX3WdjdRemQ==
 
 "string-width-cjs@npm:string-width@^4.2.0":
   version "4.2.3"
