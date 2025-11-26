@@ -70,6 +70,9 @@ pub enum OpenAIError {
 
     #[error("Rate limit exceeded")]
     RateLimit,
+
+    #[error("Streaming is not supported")]
+    StreamingNotSupported,
 }
 
 pub type Result<T> = std::result::Result<T, OpenAIError>;
@@ -96,6 +99,10 @@ impl OpenAIAdapter {
     /// Send a chat completion request to OpenAI
     #[instrument(skip(self), fields(model = %request.model))]
     pub async fn chat_completion(&self, request: OpenAIRequest) -> Result<OpenAIResponse> {
+        if request.stream == Some(true) {
+            return Err(OpenAIError::StreamingNotSupported);
+        }
+
         let url = format!("{}/chat/completions", self.base_url);
 
         info!("Sending chat completion request to OpenAI");
@@ -219,5 +226,25 @@ mod tests {
         assert!(event.metadata.tags.contains_key("adapter"));
         assert_eq!(event.metadata.tags.get("adapter").unwrap(), "openai");
         assert_eq!(event.metadata.tags.get("model").unwrap(), "gpt-3.5-turbo");
+    }
+
+    #[tokio::test]
+    async fn test_streaming_request_rejected() {
+        let adapter = OpenAIAdapter::new("test-key".to_string());
+
+        let request = OpenAIRequest {
+            model: "gpt-3.5-turbo".to_string(),
+            messages: vec![OpenAIMessage {
+                role: "user".to_string(),
+                content: "Hello!".to_string(),
+            }],
+            max_tokens: Some(100),
+            temperature: Some(0.7),
+            stream: Some(true),
+        };
+
+        let result = adapter.chat_completion(request).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), OpenAIError::StreamingNotSupported));
     }
 }
